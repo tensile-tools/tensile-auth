@@ -1,5 +1,10 @@
 # tensile-auth
 
+[![CI](https://github.com/tensile-tools/tensile-auth/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tensile-tools/tensile-auth/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/tensile.tools/auth.svg)](https://pkg.go.dev/tensile.tools/auth)
+[![npm](https://img.shields.io/npm/v/@tensile-tools/auth?label=npm)](https://www.npmjs.com/package/@tensile-tools/auth)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 Like Better Auth, but built for agents. Open source, for Go and TypeScript.
 
 A person signs in with a passkey. Each agent they hand work to gets its own narrower, shorter-lived session. When an agent tries something risky, the person approves that exact action with one tap, and the agent runs it once.
