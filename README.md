@@ -3,6 +3,8 @@
 [![CI](https://github.com/tensile-tools/tensile-auth/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tensile-tools/tensile-auth/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/tensile.tools/auth.svg)](https://pkg.go.dev/tensile.tools/auth)
 [![npm](https://img.shields.io/npm/v/@tensile-tools/auth?label=npm)](https://www.npmjs.com/package/@tensile-tools/auth)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17526/badge)](https://www.bestpractices.dev/projects/17526)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tensile-tools/tensile-auth/badge)](https://scorecard.dev/viewer/?uri=github.com/tensile-tools/tensile-auth)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 Like Better Auth, but built for agents. Open source, for Go and TypeScript.
