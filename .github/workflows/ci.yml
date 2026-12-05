@@ -169,7 +169,9 @@ jobs:
     # fuzz.yml runs every target on a schedule and on version tags.
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.go == 'true'
-    timeout-minutes: 10
+    # A change to the root package affects every fuzz target, about 25 at
+    # 30 s each plus their builds, which doesn't fit in 10 minutes.
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
