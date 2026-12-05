@@ -50,5 +50,15 @@ export function methodOf(h: Headers): string {
 export function rebuildRequest(h: Headers, appUrl?: string): Request {
   const path = h.get(pathHeader)
   const origin = appUrl ?? `${h.get('x-forwarded-proto')?.split(',')[0] ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host')}`
-  return new Request(new URL(path?.startsWith('/') && !path.startsWith('//') ? path : '/', origin), { method: methodOf(h), headers: h })
+  return new Request(sameOriginURL(path, origin), { method: methodOf(h), headers: h })
+}
+
+// The URL of path on origin, or of "/" when path isn't a plain path on
+// origin. URL parsing reads "\" as "/" and drops tabs and newlines, so
+// "/\evil.example" would otherwise resolve to another host.
+function sameOriginURL(path: string | null, origin: string): URL {
+  const base = new URL('/', origin)
+  if (!path?.startsWith('/') || /[\u0000-\u001f\u007f\\]/.test(path)) return base
+  const u = new URL(path, base)
+  return u.origin === base.origin ? u : base
 }

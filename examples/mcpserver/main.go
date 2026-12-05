@@ -320,14 +320,15 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 }
 
 // localPath returns next if it is a path on this server, and "/"
-// otherwise, so the sign-in page can't redirect elsewhere.
+// otherwise, so the sign-in page can't redirect elsewhere. It uses
+// authhttp.SafeReturnTo, which also refuses tabs, newlines, and
+// backslashes: browsers drop or rewrite them, so "/\t/evil.example"
+// would otherwise reach another host.
 func localPath(next string) string {
-	u, err := url.Parse(next)
-	if err != nil || !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") ||
-		strings.ContainsAny(next, "\\\r\n") || u.Host != "" || u.Scheme != "" {
-		return "/"
+	if p, ok := authhttp.SafeReturnTo(next); ok {
+		return p
 	}
-	return next
+	return "/"
 }
 
 // consent shows an authorization request with every field the MCP

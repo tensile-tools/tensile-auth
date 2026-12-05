@@ -358,3 +358,17 @@ func ghEnv(dir, certFile string) []string {
 		"GIT_CONFIG_GLOBAL="+filepath.Join(dir, "gitconfig"), "GH_TELEMETRY=false", "DO_NOT_TRACK=1",
 	)
 }
+
+func TestLocalPathRefusesOtherHosts(t *testing.T) {
+	for _, next := range []string{
+		"", "x", "//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example",
+		"https://evil.example/", "/%09/evil.example\t",
+	} {
+		if got := localPath(next); got != "/" {
+			t.Errorf("localPath(%q) = %q, want /", next, got)
+		}
+	}
+	if got := localPath("/device?user_code=ABCD-EFGH"); got != "/device?user_code=ABCD-EFGH" {
+		t.Errorf("localPath kept a local path as %q", got)
+	}
+}

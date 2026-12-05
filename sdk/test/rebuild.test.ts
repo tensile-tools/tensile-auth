@@ -51,3 +51,12 @@ test('a cross-site Server Action with a valid session cookie is refused', async 
   const unattested = rebuildRequest(new Headers({ host: 'localhost:3000', cookie: `__Host-session=${s.token}`, 'sec-fetch-site': 'cross-site' }))
   assert.equal((await decide(auth, unattested, {})).kind, 'refused')
 })
+
+test('a path header that resolves to another host rebuilds as /', () => {
+  for (const path of ['//evil.example/x', '/\\evil.example/x', '/\t/evil.example/x', 'https://evil.example/x', 'x']) {
+    const r = rebuildRequest(new Headers({ host: 'localhost:3000', [pathHeader]: path }))
+    assert.equal(r.url, `${app}/`, JSON.stringify(path))
+  }
+  const ok = rebuildRequest(new Headers({ host: 'localhost:3000', [pathHeader]: '/a/b?c=1' }))
+  assert.equal(ok.url, `${app}/a/b?c=1`)
+})

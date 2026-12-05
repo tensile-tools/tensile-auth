@@ -385,3 +385,17 @@ func TestWebClientOnLocalhost(t *testing.T) {
 		t.Fatalf("authorize: %d, Location %q; want the consent page", resp.StatusCode, resp.Header.Get("Location"))
 	}
 }
+
+func TestLocalPathRefusesOtherHosts(t *testing.T) {
+	for _, next := range []string{
+		"", "x", "//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example",
+		"https://evil.example/", "/%09/evil.example\t",
+	} {
+		if got := localPath(next); got != "/" {
+			t.Errorf("localPath(%q) = %q, want /", next, got)
+		}
+	}
+	if got := localPath("/device?user_code=ABCD-EFGH"); got != "/device?user_code=ABCD-EFGH" {
+		t.Errorf("localPath kept a local path as %q", got)
+	}
+}
