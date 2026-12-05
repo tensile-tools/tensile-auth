@@ -70,7 +70,7 @@ The project has no external audit and no paid OpenID certification. The `conform
    git push origin vX.Y.Z
    ```
 
-1. Watch the `release` workflow, which the tag starts. It smoke-tests the server image and packs the npm packages, then waits for a reviewer of the `npm-release` environment: approve both jobs once the `conformance` and `fuzz` runs for the tag pass. It then builds `ghcr.io/tensile-tools/tensile-auth-server` for `linux/amd64` and `linux/arm64`, signs it, and pushes it with the tags `vX.Y.Z` and `X.Y`, and publishes `@tensile-tools/auth-client` and then `@tensile-tools/auth` at version `X.Y.Z`. See [The server image](#the-server-image) and [The npm packages](#the-npm-packages).
+1. Watch the `release` workflow, which the tag starts. It smoke-tests the server image and packs the npm packages, then waits for a reviewer of the `npm-release` environment: approve both jobs once the `conformance` and `fuzz` runs for the tag pass. It then builds `ghcr.io/tensile-tools/tensile-auth-server` for `linux/amd64` and `linux/arm64`, signs it, and pushes it with the tags `vX.Y.Z` and `X.Y`, and publishes `@tensile-tools/auth-client` and then `@tensile-tools/auth` at version `X.Y.Z`, and creates the signed GitHub Release. See [The server image](#the-server-image), [The npm packages](#the-npm-packages), and [The GitHub Release](#the-github-release).
 
 1. Check that `just api-check` compares against the tag. On your machine, `git describe --tags --abbrev=0 --match 'v*'` prints `vX.Y.Z`, and the `api` job of the next pull request reports changes relative to it.
 
@@ -170,6 +170,26 @@ Use this for the first version, and whenever the workflow can't run. You need No
    ```
 
 1. [Set up trusted publishing](#set-up-trusted-publishing), so later versions come from the workflow with provenance.
+
+## The GitHub Release
+
+The `github-release` workflow creates the GitHub Release for a tag. The `release` workflow calls it after the image is signed and the npm packages are published. The release notes are the tag's section of `CHANGELOG.md`, and the release has these files:
+
+- `tensile-tools-auth-client-X.Y.Z.tgz` and `tensile-tools-auth-X.Y.Z.tgz`, downloaded from npm, so they're the bytes that `npm install` gets.
+- `tensile-auth-server-vX.Y.Z-linux-amd64.spdx.json` and `tensile-auth-server-vX.Y.Z-linux-arm64.spdx.json`, the image SBOMs.
+- `SHA256SUMS`, the SHA-256 hashes of those files.
+- A Sigstore bundle, `<file>.sigstore.json`, for each file. The workflow signs each file keylessly with its GitHub OIDC identity and records the signature in the public Rekor log.
+
+To create the release for a tag that already shipped, run the workflow by hand: open **Actions > github-release > Run workflow**, and enter the tag, for example `v0.3.0`. It rebuilds nothing.
+
+To verify a file, run `cosign verify-blob` with its bundle and the workflow identity:
+
+```sh
+cosign verify-blob tensile-tools-auth-0.3.0.tgz \
+  --bundle tensile-tools-auth-0.3.0.tgz.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github.com/tensile-tools/tensile-auth/.github/workflows/github-release.yml@refs/(tags/v|heads/main$)'
+```
 
 ## Tag the Go module
 

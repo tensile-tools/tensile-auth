@@ -6,7 +6,8 @@ name: release
 # package ghcr.io/tensile-tools/tensile-auth-server. The design is in
 # docs/design/server.md, part 1, "The image"; the release gate it
 # follows is in docs/RELEASING.md. It also publishes the npm packages
-# @tensile-tools/auth-client and @tensile-tools/auth at the tag's version.
+# @tensile-tools/auth-client and @tensile-tools/auth at the tag's version,
+# then calls github-release.yml to create the signed GitHub Release.
 #
 # The image is signed keylessly with the workflow's GitHub OIDC
 # identity, and the signature is recorded in Sigstore's public Rekor
@@ -272,3 +273,15 @@ jobs:
             fi
             npm publish "$tarball" --access public --provenance --ignore-scripts --tag "$dist_tag"
           done
+
+  # Creates the signed GitHub Release once the image is signed and the
+  # npm packages are on npm. See github-release.yml.
+  github-release:
+    name: Create the GitHub Release
+    needs: [sign, npm-publish]
+    permissions:
+      contents: write # creates the release and uploads its files
+      id-token: write # keyless signing of the release files
+    uses: ./.github/workflows/github-release.yml
+    with:
+      tag: ${{ github.ref_name }}
