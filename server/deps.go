@@ -160,7 +160,10 @@ func (d *deps) openKeys(ctx context.Context, cfg *Config, db *database, log *slo
 			return perr
 		}
 	} else if s, serr := db.schemas(ctx); serr != nil || s.serverHave == 0 {
-		return serr // no keys table yet: serve creates it
+		if serr != nil {
+			return serr
+		}
+		return d.useCheckAuditKey(nil) // no keys table yet: serve creates it
 	}
 	ks, err := db.loadKeys(ctx, master)
 	if err != nil {
@@ -168,11 +171,26 @@ func (d *deps) openKeys(ctx context.Context, cfg *Config, db *database, log *slo
 	}
 	d.keys = ks
 	if !serving {
-		return nil
+		return d.useCheckAuditKey(ks.auditKey())
 	}
 	d.totpKeys = ks.totpKeyring(now)
 	d.auditKey = ks.auditKey()
 	d.background = append(d.background, resealEvery(db, ks, d.totpKeys, resealInterval, log))
+	return nil
+}
+
+// useCheckAuditKey sets the audit key for check, which reads and writes
+// no events: the stored key, or a key that lives as long as the process
+// when serve hasn't generated one yet.
+func (d *deps) useCheckAuditKey(stored []byte) error {
+	if stored != nil {
+		d.auditKey = stored
+		return nil
+	}
+	d.auditKey = make([]byte, seal.KeySize)
+	if _, err := rand.Read(d.auditKey); err != nil {
+		return fmt.Errorf("generating a temporary audit key: %w", err)
+	}
 	return nil
 }
 

@@ -57,7 +57,7 @@ func TestAWrongMasterKeyStopsTheServerAndGeneratesNoKeys(t *testing.T) {
 		if err := db.prepareKeys(t.Context(), master, time.Now()); err != nil {
 			t.Fatal(err)
 		}
-		if ids := keyIDs(t, db); len(ids) != 1+len(rotatable) {
+		if ids := keyIDs(t, db); len(ids) != 1+len(generated) {
 			t.Fatalf("keys after the first start: %v", ids)
 		}
 		// Leave only the key-check value, so a start that generates keys
@@ -121,7 +121,7 @@ func TestKeysStatusRotateAndRewrap(t *testing.T) {
 		if code, out = run(serveEnv(url), "keys", "rewrap"); code != exitRefused || !strings.Contains(out, "--new-master-key-file") {
 			t.Errorf("rewrap without a file: exit %d: %s", code, out)
 		}
-		if code, out = run(serveEnv(url), "keys", "rewrap", "--new-master-key-file", "/run/secrets/next"); code != exitOK || !strings.Contains(out, "Rewrapped 6 keys") {
+		if code, out = run(serveEnv(url), "keys", "rewrap", "--new-master-key-file", "/run/secrets/next"); code != exitOK || !strings.Contains(out, "Rewrapped 7 keys") {
 			t.Fatalf("rewrap: exit %d: %s", code, out)
 		}
 		// The old master key no longer opens anything; the new one does.
@@ -139,7 +139,7 @@ func TestKeysStatusRotateAndRewrap(t *testing.T) {
 		// Each change recorded a server event.
 		_, st := reopenService(t, url)
 		evs, err := st.ListEvents(t.Context(), auth.EventFilter{Kinds: []auth.EventKind{"server.key_created", "server.key_rotated", "server.keys_rewrapped"}, Limit: 100})
-		if err != nil || len(evs) != len(rotatable)+2 {
+		if err != nil || len(evs) != len(generated)+2 {
 			t.Errorf("server events: %d, %v", len(evs), err)
 		}
 	})

@@ -397,7 +397,7 @@ func TestDeviceBoundIsOptIn(t *testing.T) {
 
 func TestPasswordsAreOnUnlessPasskeyOnly(t *testing.T) {
 	t.Parallel()
-	svc, err := auth.New(memstore.New(), auth.WithLimiter(allowAll{}))
+	svc, err := auth.New(memstore.New(), auth.WithLimiter(allowAll{}), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -692,7 +692,7 @@ func sessionCookie(t *testing.T, a *app) string {
 
 func TestMountChecksThePreset(t *testing.T) {
 	t.Parallel()
-	svc, err := auth.New(memstore.New(), auth.WithLimiter(allowAll{}))
+	svc, err := auth.New(memstore.New(), auth.WithLimiter(allowAll{}), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))
 	if err != nil {
 		t.Fatal(err)
 	}

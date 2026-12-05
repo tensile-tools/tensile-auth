@@ -23,8 +23,10 @@ For an app in another language, see [Not a Go app? Run the server and use the SD
    import (
    	"context"
    	"crypto/rand"
+   	"encoding/hex"
    	"errors"
    	"log/slog"
+   	"os"
 
    	auth "tensile.tools/auth"
    	"tensile.tools/auth/authhttp"
