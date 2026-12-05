@@ -1,0 +1,866 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "tensile-auth server browser routes",
+    "version": "1",
+    "description": "The routes under /auth/ that the server adds to those authroutes serves. The app proxies them with the rest of /auth/."
+  },
+  "tags": [
+    {
+      "name": "server",
+      "description": "Routes the server adds under /auth/"
+    }
+  ],
+  "paths": {
+    "/auth/leakscan": {
+      "post": {
+        "operationId": "leakscan",
+        "summary": "Receive a secret-scanning alert in the format of GitHub's partner program, and revoke each leaked session or app key",
+        "tags": [
+          "server"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A label for each reported token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "token_hash",
+                      "token_type",
+                      "label"
+                    ],
+                    "properties": {
+                      "token_hash": {
+                        "type": "string"
+                      },
+                      "token_type": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string",
+                        "enum": [
+                          "true_positive",
+                          "false_positive"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, with the status text only"
+          }
+        }
+      }
+    },
+    "/auth/agents/tree": {
+      "get": {
+        "operationId": "agentsTree",
+        "summary": "The signed-in person's live sessions, as a tree of delegations",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.agents.tree",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/agents": {
+      "post": {
+        "operationId": "agentsCreate",
+        "summary": "Create an agent",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.agents.create",
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/agents/{id}/delegate": {
+      "post": {
+        "operationId": "agentsDelegate",
+        "summary": "Give one of the person's agents a token, shown once",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.agents.delegate",
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/auth/agents/{id}/revoke": {
+      "post": {
+        "operationId": "agentsRevoke",
+        "summary": "Revoke one of the person's agents and every session it holds",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.agents.revoke",
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/auth/tokens": {
+      "post": {
+        "operationId": "tokensCreate",
+        "summary": "Create a personal access token, shown once",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.tokens.create",
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/claims/peek": {
+      "post": {
+        "operationId": "claimsPeek",
+        "summary": "Show an unclaimed agent and its pairing words before claiming it",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.claims.peek",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/claims/claim": {
+      "post": {
+        "operationId": "claimsClaim",
+        "summary": "Claim an agent that signed up by itself",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.claims.claim",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/oauth/requests/{id}": {
+      "get": {
+        "operationId": "oauthRequest",
+        "summary": "A pending OAuth authorization request, for the app's consent page",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.oauth.request",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/oauth/requests/{id}/approve": {
+      "post": {
+        "operationId": "oauthApprove",
+        "summary": "Approve an OAuth authorization request, and answer where to send the browser",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.oauth.approve",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/oauth/requests/{id}/deny": {
+      "post": {
+        "operationId": "oauthDeny",
+        "summary": "Deny an OAuth authorization request, and answer where to send the browser",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.oauth.deny",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/device/{code}": {
+      "get": {
+        "operationId": "deviceRequest",
+        "summary": "The pending device request for a user code, for the app's device page",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.device.request",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/device/{code}/approve": {
+      "post": {
+        "operationId": "deviceApprove",
+        "summary": "Approve the device request for a user code",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.device.approve",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/device/{code}/deny": {
+      "post": {
+        "operationId": "deviceDeny",
+        "summary": "Deny the device request for a user code",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.device.deny",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/admin/invites/accept": {
+      "post": {
+        "operationId": "adminInviteAccept",
+        "summary": "Spend an admin invitation from tensile-auth-server admin invite, and become an administrator. Needs a second factor within 15 minutes",
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "server.admin_invite",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-session"
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "description": "An RFC 9457 problem, as authhttp writes it and the browser client reads it",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "description": "What happened in this occurrence, for people"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "retry_after": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Seconds to wait before retrying, for throttled"
+          },
+          "challenge": {
+            "$ref": "#/components/schemas/Challenge"
+          }
+        }
+      },
+      "Challenge": {
+        "type": "object",
+        "description": "What would turn a refused request into a success: the need that failed, and the factors that would meet it",
+        "required": [
+          "action",
+          "assurance",
+          "satisfy_with"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "assurance": {
+            "type": "string",
+            "enum": [
+              "none",
+              "recovering",
+              "single",
+              "multi"
+            ]
+          },
+          "within_seconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "human": {
+            "type": "boolean"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "satisfy_with": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "passkey",
+                "totp",
+                "recovery",
+                "external",
+                "federated",
+                "password",
+                "bridged"
+              ]
+            }
+          },
+          "begin": {
+            "type": "string"
+          },
+          "approval": {
+            "$ref": "#/components/schemas/ChallengeApproval"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/Purpose"
+          }
+        }
+      },
+      "ChallengeApproval": {
+        "type": "object",
+        "description": "The approval an agent can wait for instead of stopping at a refusal",
+        "required": [
+          "id",
+          "summary",
+          "expires_in"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "expires_in": {
+            "type": "integer"
+          },
+          "wait_hint": {
+            "type": "string"
+          }
+        }
+      },
+      "Purpose": {
+        "type": "object",
+        "description": "The purpose an elevation must be for",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

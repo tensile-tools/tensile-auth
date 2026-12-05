@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head>{{template "head"}}{{template "card-style"}}<title>Connect a device – Errands</title></head>
+<body><main class="narrow">
+<div class="card">
+<p class="app">Errands</p>
+{{if .Approved}}<p><span class="chip green">Connected</span></p>
+<h1>Your device is connected.</h1>{{else}}<p><span class="chip">Not connected</span></p>
+<h1>Nothing was connected.</h1>{{end}}
+<p class="fine">You can close this tab.</p>
+</div>
+</main>
+</body></html>

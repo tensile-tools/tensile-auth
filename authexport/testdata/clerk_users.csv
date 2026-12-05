@@ -1,0 +1,6 @@
+id,first_name,last_name,username,primary_email_address,primary_phone_number,verified_email_addresses,unverified_email_addresses,verified_phone_numbers,unverified_phone_numbers,totp_secret,password_digest,password_hasher
+user_2aLiCe0000000000000000000a,Alice,Example,,alice@example.com,,alice@example.com,,,,,$2a$10$rWwcM8Lr9ebhO5R5PPHPTu0o9qOjOTcXhsx1wdtIq9/zjGiOpr3aO,bcrypt
+user_2b0b00000000000000000000bb,Bob,,bob,bob@example.com,,,bob@example.com,,,,$2a$10$XVzc6DjBnjsKl3nWaOtabuWMfZkRA31xyDb2ZSnipCvbsRWKPZswO,bcrypt
+user_2caR0L0000000000000000000c,Carol,,,carol@example.com,,carol@example.com,,,,,pbkdf2_sha256$720000$c2FsdHNhbHQ$aGFzaGhhc2hoYXNoaGFzaA==,pbkdf2_sha256
+user_2daVe00000000000000000000d,Dave,,,,+15555550100,,,+15555550100,,,,
+user_2eR1n00000000000000000000e,Erin,,,erin@example.com,,"erin@example.com,erin.old@example.com",,,,JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP,$2a$10$Vol3kx2RP0NwqysW5xesFOyVOZEIOqYzhGjWrcWBiOMV3CASaHKxG,bcrypt

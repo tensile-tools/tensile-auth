@@ -1,0 +1,10 @@
+{{/* A card in the elements' frame, for the device and consent pages. */}}
+{{define "card-style"}}<style>.card{border:1px solid var(--line-2);border-radius:28px;padding:24px;display:grid;gap:16px}
+.card .app{font:600 15px/20px var(--display);letter-spacing:-0.02em;margin:0}
+.card h1{text-align:left;font-size:34px;margin:8px 0 0}
+.card p{margin:0}.card .fine{color:var(--soft)}
+.card .acts{display:grid;gap:8px;margin-top:4px}.card .acts .btn{width:100%;min-height:48px;font-size:15px}
+.card ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.card ul li{padding-left:18px;position:relative;color:var(--soft)}
+.card ul li::before{content:"";position:absolute;left:0;top:10px;width:8px;height:2px;background:var(--ink)}
+.card .err{color:var(--orange);font-size:13px;line-height:18px}
+.card input{font-family:var(--mono);letter-spacing:0.12em}</style>{{end}}

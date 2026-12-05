@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/tensile-tools/tensile-auth/security/advisories/new
+    about: Report vulnerabilities privately, never in an issue.
+  - name: Read the docs
+    url: https://auth.tensile.tools/docs/
+    about: Guides, the API reference, and the error catalog.

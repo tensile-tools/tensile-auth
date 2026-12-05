@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head>{{template "head"}}<title>Your account – Errands</title>
+<style>main{max-width:1040px;display:grid;gap:40px}main>h1{margin:0}
+/* The nav names the app, so the elements' own header would repeat it. */
+:is(tensile-approvals,tensile-wasnt-me,tensile-sessions,tensile-activity,tensile-two-step,tensile-recovery-codes)::part(header){display:none}
+.setup{display:grid;gap:16px;justify-items:center}
+.setup>*{width:100%;max-width:390px}
+details>summary{cursor:pointer;font:500 14px/20px var(--text);text-align:center;list-style:none;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-decoration-color:var(--ul);text-underline-offset:3px}
+details>summary::-webkit-details-marker{display:none}
+details[open]>summary{margin-bottom:16px}
+/* Signed out, the elements collapse: the fold goes with them. */
+.setup:has(tensile-two-step[data-off]) details{display:none}</style></head>
+<body>{{template "nav" .Nav}}
+<main>
+<h1>Your account</h1>
+<tensile-approvals sign-in-href="/signin"></tensile-approvals>
+<tensile-wasnt-me></tensile-wasnt-me>
+<tensile-sessions sign-in-href="/signin"></tensile-sessions>
+<tensile-activity sign-in-href="/signin"></tensile-activity>
+<div class="setup">
+<tensile-two-step sign-in-href="/signin"></tensile-two-step>
+<details id="codes"><summary>Make new recovery codes</summary><tensile-recovery-codes sign-in-href="/signin"></tensile-recovery-codes></details>
+</div>
+</main>
+<script type="module">
+  import { configure } from '/auth/client/elements/index.js'
+  configure({ appName: 'Errands', theme: 'auto' })
+  document.addEventListener('new-codes', () => {
+    const d = document.getElementById('codes')
+    d.open = true
+    d.scrollIntoView()
+  })
+</script>
+</body></html>

@@ -1,0 +1,11 @@
+# Only what the Go build needs. client/dist stays: the binary embeds it.
+.git
+.github
+**/node_modules
+sdk
+docs
+bench
+**/*.test
+**/coverage.out
+Dockerfile
+.dockerignore

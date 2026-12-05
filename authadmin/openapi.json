@@ -1,0 +1,2248 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "tensile-auth admin API",
+    "version": "1",
+    "description": "Lets an application's administrators, human or agent, inspect and revoke sessions and agents, read the audit log, and see alerts. The application mounts it behind its own authorization check. Every request needs an administrator's session token. Changes need a human who authenticated recently, so agents can read but not change. Responses never contain tokens or token hashes."
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "me",
+      "description": "The caller's own session."
+    },
+    {
+      "name": "overview",
+      "description": "Totals and the audit chain status."
+    },
+    {
+      "name": "users"
+    },
+    {
+      "name": "sessions"
+    },
+    {
+      "name": "agents"
+    },
+    {
+      "name": "events"
+    },
+    {
+      "name": "alerts"
+    },
+    {
+      "name": "meta"
+    },
+    {
+      "name": "signup",
+      "description": "Agent self-signup settings."
+    }
+  ],
+  "paths": {
+    "/v1/me": {
+      "get": {
+        "operationId": "getMe",
+        "summary": "Describe your own session",
+        "description": "Shows who the caller is and until when their session passes the freshness checks for changes. A client uses it to ask for a step-up before a change instead of after a 403 `step_up_required`.",
+        "tags": [
+          "me"
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/stats": {
+      "get": {
+        "operationId": "getStats",
+        "summary": "Count users, sessions, agents, and events",
+        "description": "Totals for an overview. Counting reads every row, so poll it no more than once a minute.",
+        "tags": [
+          "overview"
+        ],
+        "responses": {
+          "200": {
+            "description": "The totals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stats"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/audit/chain": {
+      "get": {
+        "operationId": "getAuditChain",
+        "summary": "Get the audit chain status",
+        "description": "The result of the last full verification of the audit log's hash chain, against the trusted checkpoints the application passes to `authadmin.WithChainCheck`. When the last check is older than the interval set there, 5 minutes by default, the server starts a new one in the background and still answers with the last. Only the first request waits for a check. Events that are not yet sealed into the chain are not covered; `unsealed` counts them.",
+        "tags": [
+          "overview"
+        ],
+        "responses": {
+          "200": {
+            "description": "The last check.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChainStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/openapi.json": {
+      "get": {
+        "operationId": "getOpenAPI",
+        "summary": "Get this document",
+        "tags": [
+          "meta"
+        ],
+        "description": "Returns this OpenAPI document.",
+        "responses": {
+          "200": {
+            "description": "The OpenAPI document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/users": {
+      "get": {
+        "operationId": "listUsers",
+        "summary": "List users",
+        "description": "Lists users who have a stored session or own an agent, ordered by ID. The library knows users only through their sessions and agents; your application's user directory is the source of truth for accounts.",
+        "tags": [
+          "users"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/cursor"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of users.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/users/{user}": {
+      "get": {
+        "operationId": "getUser",
+        "summary": "Get a user",
+        "description": "Returns one user's summary.",
+        "tags": [
+          "users"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/user"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/users/{user}/revoke": {
+      "post": {
+        "operationId": "revokeUser",
+        "summary": "Revoke a user's sessions",
+        "description": "Revokes every session of the user, human and agent, and every session delegated from them. Agents stay enabled; revoke them separately. Needs a human session that authenticated within the freshness window (10 minutes by default); agents always get `human_required`. The change is rate-limited per administrator and recorded in the audit log with the administrator as the actor.",
+        "tags": [
+          "users"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/user"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user after the revocation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/Throttled"
+          }
+        }
+      }
+    },
+    "/v1/users/{user}/sessions": {
+      "get": {
+        "operationId": "listSessions",
+        "summary": "List a user's sessions",
+        "description": "Lists every stored session of the user, live or not, in creation order. Build the delegation tree from `parent_id`.",
+        "tags": [
+          "sessions"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/user"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user's sessions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/users/{user}/connections": {
+      "get": {
+        "operationId": "listConnections",
+        "summary": "List a user's connections",
+        "description": "Lists the user's live OAuth grants for a resource, such as MCP clients connected to an MCP server, oldest first. Each grant is its own connection, even when several share a client ID. Revoke one with `revokeSession` on its `id`, which ends every token under it and leaves the user's other connections.",
+        "tags": [
+          "sessions"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/user"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user's connections.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/users/{user}/sessions/{session}": {
+      "get": {
+        "operationId": "getSession",
+        "summary": "Get a session and its delegation tree",
+        "description": "Returns the session and every session delegated from it, at any depth, in creation order.",
+        "tags": [
+          "sessions"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/user"
+          },
+          {
+            "$ref": "#/components/parameters/session"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The session and its descendants.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTree"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/users/{user}/sessions/{session}/revoke": {
+      "post": {
+        "operationId": "revokeSession",
+        "summary": "Revoke a session and its delegation tree",
+        "description": "Revokes the session and every session delegated from it. The session must belong to the user in the path. Revoking a revoked session succeeds and changes nothing. Needs a human session that authenticated within the freshness window (10 minutes by default); agents always get `human_required`. The change is rate-limited per administrator and recorded in the audit log with the administrator as the actor.",
+        "tags": [
+          "sessions"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/user"
+          },
+          {
+            "$ref": "#/components/parameters/session"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The session and its descendants after the revocation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTree"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/Throttled"
+          }
+        }
+      }
+    },
+    "/v1/agents": {
+      "get": {
+        "operationId": "listAgents",
+        "summary": "List agents",
+        "description": "Lists agents ordered by ID.",
+        "tags": [
+          "agents"
+        ],
+        "parameters": [
+          {
+            "name": "owner",
+            "in": "query",
+            "description": "Only agents this user owns.",
+            "schema": {
+              "$ref": "#/components/schemas/ID"
+            }
+          },
+          {
+            "name": "unclaimed",
+            "in": "query",
+            "description": "`true` for only agents that signed themselves up and that no human has claimed. Don't combine it with `owner`.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "disabled",
+            "in": "query",
+            "description": "`true` for disabled agents only, claimed or not.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of agents.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/agents/{agent}": {
+      "get": {
+        "operationId": "getAgent",
+        "summary": "Get an agent",
+        "description": "Returns the agent and its stored sessions. An unclaimed agent's signup sessions belong to no user and aren't listed.",
+        "tags": [
+          "agents"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/agent"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The agent and its sessions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/agents/{agent}/revoke": {
+      "post": {
+        "operationId": "revokeAgent",
+        "summary": "Revoke an agent",
+        "description": "Disables the agent, so no new sessions can be delegated to it, and revokes its sessions and every session delegated from them. Needs a human session that authenticated within the freshness window (10 minutes by default); agents always get `human_required`. The change is rate-limited per administrator and recorded in the audit log with the administrator as the actor.",
+        "tags": [
+          "agents"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/agent"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The agent after the revocation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/Throttled"
+          }
+        }
+      }
+    },
+    "/v1/events": {
+      "get": {
+        "operationId": "listEvents",
+        "summary": "List audit events",
+        "description": "Pages through the audit log, newest first by default. Events written in concurrent transactions can commit out of `seq` order, so use `seq` for display and paging, not for exactly-once processing.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "name": "user",
+            "in": "query",
+            "description": "Only events about this user.",
+            "schema": {
+              "$ref": "#/components/schemas/ID"
+            }
+          },
+          {
+            "name": "agent",
+            "in": "query",
+            "description": "Only events about this agent.",
+            "schema": {
+              "$ref": "#/components/schemas/ID"
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "description": "Only changes this user made on someone else's behalf.",
+            "schema": {
+              "$ref": "#/components/schemas/ID"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Only these event kinds. Repeat the parameter or separate kinds with commas; at most 32.",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              }
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "`desc` for newest first, the default, or `asc`. A cursor carries its order.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/alerts": {
+      "get": {
+        "operationId": "listAlerts",
+        "summary": "List alerts",
+        "description": "Derives alerts, newest first: token reuse, leaked tokens, suspected passkey clones, TOTP locks, bursts of failed attempts from one client or against one user, signup spikes, a full signup quota, and unclaimed agents close to their claim deadline. Alerts are computed on each request and aren't stored.",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "description": "Scan back to this time, at most 30 days ago by default. The default is 24 hours ago.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alerts since the given time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/signup/settings": {
+      "get": {
+        "operationId": "getSignupSettings",
+        "summary": "Get the signup settings",
+        "description": "Shows the agent self-signup policy in effect, with defaults filled in. With overrides on (`auth.WithSignupOverrides`), it also shows the code policy, the stored override, and its version, and sets the ETag header to the version. Hooks are code: the response says only whether each is set.",
+        "tags": [
+          "signup"
+        ],
+        "responses": {
+          "200": {
+            "description": "The signup policy in effect.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupSettings"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "The override's version, when overrides are on.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateSignupSettings",
+        "summary": "Change the signup override",
+        "description": "Replaces the stored signup override, which can only narrow the code policy. It needs a human who signed in with more than one factor in the last 10 minutes, and If-Match with the ETag from GET, so two admins can't overwrite each other. The change is recorded as a `signup_settings_changed` event, and every server applies it within 5 seconds.",
+        "tags": [
+          "signup"
+        ],
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "The ETag from GET /v1/signup/settings.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupOverride"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings in effect after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "`version_conflict`: someone changed the override since the given version.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`: If-Match is missing.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Throttled"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A session token, human or agent. A browser can send the session cookie instead."
+      }
+    },
+    "parameters": {
+      "user": {
+        "name": "user",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/ID"
+        }
+      },
+      "session": {
+        "name": "session",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/ID"
+        }
+      },
+      "agent": {
+        "name": "agent",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/ID"
+        }
+      },
+      "cursor": {
+        "name": "cursor",
+        "in": "query",
+        "description": "`next_cursor` from the previous page.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "limit": {
+        "name": "limit",
+        "in": "query",
+        "description": "Items per page.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      }
+    },
+    "responses": {
+      "InvalidRequest": {
+        "description": "`invalid_request`: a parameter is malformed, or `invalid_cursor`: the cursor is malformed or from another route.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthenticated": {
+        "description": "`unauthenticated`: no credential, or one that doesn't work.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "`forbidden`: the principal isn't an administrator, `step_up_required`: a change from a stale session, `stronger_factor_required`: a change from a session whose factors are too weak, such as a recovery code alone, or `human_required`: a change from an agent or a token.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "`not_found`: the user, session, or agent doesn't exist.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Throttled": {
+        "description": "`throttled`: too many changes.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "description": "Seconds to wait.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "`unavailable`: the store or limiter failed. Retry later.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ID": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "pattern": "^[^\\s\\x00-\\x1f\\x7f]+$",
+        "description": "An opaque ID. Percent-encode it in paths."
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "forbidden",
+          "human_required",
+          "invalid_cursor",
+          "invalid_request",
+          "method_not_allowed",
+          "not_found",
+          "precondition_required",
+          "step_up_required",
+          "stronger_factor_required",
+          "throttled",
+          "unauthenticated",
+          "unavailable",
+          "version_conflict"
+        ],
+        "description": "A machine-readable error code. The set is fixed within /v1. The codes `step_up_required`, `stronger_factor_required`, and `human_required` come with a challenge."
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "`urn:tensile:auth:problem:` followed by the code."
+          },
+          "title": {
+            "type": "string",
+            "description": "A short summary for people. It may change."
+          },
+          "status": {
+            "type": "integer",
+            "description": "The HTTP status code."
+          },
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "detail": {
+            "type": "string",
+            "description": "What went wrong, for people. It may change."
+          },
+          "fix": {
+            "type": "string",
+            "description": "What to do next, for people. It may change."
+          },
+          "retry_after": {
+            "type": "integer",
+            "description": "Seconds to wait before retrying, for `throttled`."
+          },
+          "challenge": {
+            "$ref": "#/components/schemas/Challenge"
+          }
+        },
+        "description": "An error response: RFC 9457 problem details, served as `application/problem+json`."
+      },
+      "User": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "live_sessions",
+          "active_agents"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "live_sessions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Sessions, human and agent, that aren't revoked or past their absolute expiry. Idle sessions count until they're used."
+          },
+          "active_agents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Enabled agents the user owns."
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The latest use of any stored session. Absent when the user has none."
+          }
+        },
+        "description": "A user the library knows through their sessions and agents."
+      },
+      "Session": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "user_id",
+          "depth",
+          "scopes",
+          "methods",
+          "state",
+          "created_at",
+          "authenticated_at",
+          "last_seen_at",
+          "expires_at",
+          "idle_timeout_seconds"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "human",
+              "agent",
+              "pat",
+              "oauth",
+              "oauth_refresh"
+            ],
+            "description": "`human` for a sign-in, `agent` for a delegated agent session, `pat` for a personal access token, `oauth` for an OAuth access token, and `oauth_refresh` for an OAuth refresh token."
+          },
+          "user_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "agent_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "parent_id": {
+            "$ref": "#/components/schemas/ID",
+            "description": "The session this one was delegated from. Absent for a session started by a sign-in."
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "0 for a human session, 1 for an agent delegated by a human, and so on."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "How the human proved who they are, for example `passkey`."
+          },
+          "state": {
+            "type": "string",
+            "description": "`live`, `idle`, `expired`, or `revoked`. The set is open: accept values you don't know.",
+            "examples": [
+              "live",
+              "idle",
+              "expired",
+              "revoked"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "authenticated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "idle_timeout_seconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absent while the session isn't revoked."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of a personal access token."
+          },
+          "client_id": {
+            "type": "string",
+            "description": "The OAuth client an OAuth token was issued to."
+          },
+          "resource": {
+            "type": "string",
+            "description": "The resource (RFC 8707) an OAuth token is for, such as an MCP server's URI. Absent for tokens without one."
+          }
+        },
+        "description": "A session. It never includes the token."
+      },
+      "Agent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "scopes",
+          "state",
+          "created_at",
+          "type_verified"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "owner_id": {
+            "$ref": "#/components/schemas/ID",
+            "description": "The human who owns the agent. Absent while the agent is unclaimed."
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The most any session of the agent may hold."
+          },
+          "state": {
+            "type": "string",
+            "description": "`active`, `disabled`, or `unclaimed` for an agent that signed itself up and that no human has claimed. A disabled agent is `disabled` whether or not it was claimed. The set is open: accept values you don't know.",
+            "examples": [
+              "active",
+              "disabled",
+              "unclaimed"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "disabled_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absent while the agent is enabled."
+          },
+          "claimed_type": {
+            "type": "string",
+            "description": "The agent type the agent reported when it signed itself up, for example `claude-code`. Self-reported: trust it only when `type_verified` is true."
+          },
+          "type_verified": {
+            "type": "boolean",
+            "description": "True only when the application's verifier accepted an attestation of `claimed_type`."
+          },
+          "claim_by": {
+            "type": "string",
+            "format": "date-time",
+            "description": "For an unclaimed agent, when it's deleted unless a human claims it."
+          },
+          "claimed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a human claimed the agent. Absent for agents that never signed themselves up."
+          }
+        },
+        "description": "An agent: a delegated identity."
+      },
+      "Actor": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user_id"
+        ],
+        "properties": {
+          "user_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "agent_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "session_id": {
+            "$ref": "#/components/schemas/ID"
+          }
+        },
+        "description": "Who made a change on someone else's behalf."
+      },
+      "Event": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seq",
+          "kind",
+          "at"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "description": "What happened, for example `session_revoked`. The set is open: accept values you don't know."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Set only on a summary of failed attempts: the last attempt it counts. `at` is the first."
+          },
+          "user_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "agent_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "session_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "parent_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Sessions affected by a revocation, or attempts a failure event stands for."
+          },
+          "factor": {
+            "type": "string",
+            "description": "The credential or factor involved."
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "action": {
+            "type": "string",
+            "description": "The attempted operation, for failure events."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why an attempt failed."
+          },
+          "client": {
+            "type": "string",
+            "description": "The client key the application recorded, such as an IP address."
+          },
+          "source": {
+            "type": "string",
+            "description": "For `token_leaked`, where a secret scanner found the token. Show it as text; don't follow it automatically."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/Actor"
+          }
+        },
+        "description": "An audit event. It never includes a token."
+      },
+      "Alert": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "severity",
+          "message",
+          "count",
+          "first_at",
+          "last_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable for the same alert across requests."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`token_reuse`, `token_leaked`, `passkey_clone_suspected`, `totp_locked`, `failure_burst`, `signup_spike`, `signup_quota_pressure`, `unclaimed_near_expiry`, `export_started`, `users_exported`, or a kind that an alert source adds, such as the server's `webhook_late` and `webhook_skipped`. The set is open: accept values you don't know.",
+            "examples": [
+              "token_reuse",
+              "token_leaked",
+              "passkey_clone_suspected",
+              "totp_locked",
+              "failure_burst",
+              "signup_spike",
+              "signup_quota_pressure",
+              "unclaimed_near_expiry",
+              "export_started",
+              "users_exported"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "description": "`high`, `medium`, or `low`. The set is open.",
+            "examples": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "user_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "agent_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "session_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "client": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "description": "For `token_leaked`, where the token was found. Show it as text; don't follow it automatically."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many attempts or events the alert covers."
+          },
+          "first_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "first_seq": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Absent for alerts about agent state, such as `unclaimed_near_expiry`."
+          },
+          "last_seq": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Absent for alerts about agent state, such as `unclaimed_near_expiry`."
+          },
+          "agent_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ID"
+            },
+            "description": "Up to 10 agents, for alerts about agent state such as `unclaimed_near_expiry`."
+          }
+        },
+        "description": "An alert derived from the audit log."
+      },
+      "UserList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "users"
+        ],
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/User"
+            }
+          },
+          "next_cursor": {
+            "$ref": "#/components/schemas/Cursor"
+          }
+        }
+      },
+      "UserBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        }
+      },
+      "SessionList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessions"
+        ],
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Session"
+            }
+          }
+        }
+      },
+      "SessionTree": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "session",
+          "descendants"
+        ],
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/Session"
+          },
+          "descendants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Session"
+            }
+          }
+        }
+      },
+      "AgentList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "agents"
+        ],
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Agent"
+            }
+          },
+          "next_cursor": {
+            "$ref": "#/components/schemas/Cursor"
+          }
+        }
+      },
+      "AgentBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "agent",
+          "sessions"
+        ],
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/Agent"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Session"
+            }
+          }
+        }
+      },
+      "EventList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "events"
+        ],
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          },
+          "next_cursor": {
+            "$ref": "#/components/schemas/Cursor"
+          }
+        }
+      },
+      "AlertList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "alerts",
+          "since",
+          "scanned",
+          "truncated"
+        ],
+        "properties": {
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            }
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scanned": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many events the scan read."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "True when the scan stopped at its limit before reaching `since`."
+          }
+        }
+      },
+      "Cursor": {
+        "type": "string",
+        "description": "An opaque cursor for the next page. Absent on the last page. Pass it back unchanged to the same route."
+      },
+      "SignupSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enabled",
+          "paused",
+          "scopes",
+          "claim_window_seconds",
+          "session_idle_seconds",
+          "max_unclaimed",
+          "allow_types",
+          "deny_types",
+          "require_verified_type",
+          "hooks",
+          "source"
+        ],
+        "description": "The signup policy in effect. With overrides on, it also has the code ceiling, the stored override, and its version, which the ETag header carries too.",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "False when the application doesn't turn on agent self-signup. Then every other field is empty or zero."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The sandbox: the most any session of an unclaimed agent can hold."
+          },
+          "claim_window_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How long an unclaimed agent lives before it and its sessions are deleted."
+          },
+          "session_idle_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How long an unclaimed agent's signup session lasts without use."
+          },
+          "max_unclaimed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The most unclaimed agents the store holds."
+          },
+          "allow_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "When not empty, only these agent types may sign up. Types are unverified labels unless `require_verified_type` is true."
+          },
+          "deny_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Agent types that may not sign up."
+          },
+          "require_verified_type": {
+            "type": "boolean",
+            "description": "True when an agent's type must be verified by the vendor attestation hook."
+          },
+          "hooks": {
+            "$ref": "#/components/schemas/SignupHooks"
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "True when an override paused new signups, or the server hasn't loaded the override yet. Agents already signed up keep working."
+          },
+          "source": {
+            "type": "string",
+            "description": "`code`, or `code_and_override` when the application turned overrides on. The set is open.",
+            "examples": [
+              "code",
+              "code_and_override"
+            ]
+          },
+          "code": {
+            "$ref": "#/components/schemas/SignupPolicy",
+            "description": "The policy set in code: the most an override can allow."
+          },
+          "override": {
+            "$ref": "#/components/schemas/SignupOverride"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The override's version. Send it as If-Match to change the override."
+          }
+        }
+      },
+      "SignupHooks": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "verifier",
+          "work_check",
+          "admit"
+        ],
+        "description": "Which signup hooks the application set. Hooks are code, so only their presence is shown.",
+        "properties": {
+          "verifier": {
+            "type": "boolean",
+            "description": "A vendor attestation verifier is set."
+          },
+          "work_check": {
+            "type": "boolean",
+            "description": "A proof-of-work check is set."
+          },
+          "admit": {
+            "type": "boolean",
+            "description": "A final per-request admission hook is set."
+          }
+        }
+      },
+      "SignupPolicy": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enabled",
+          "paused",
+          "scopes",
+          "claim_window_seconds",
+          "session_idle_seconds",
+          "max_unclaimed",
+          "allow_types",
+          "deny_types",
+          "require_verified_type",
+          "hooks"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "False when the application doesn't turn on agent self-signup. Then every other field is empty or zero."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The sandbox: the most any session of an unclaimed agent can hold."
+          },
+          "claim_window_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How long an unclaimed agent lives before it and its sessions are deleted."
+          },
+          "session_idle_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How long an unclaimed agent's signup session lasts without use."
+          },
+          "max_unclaimed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The most unclaimed agents the store holds."
+          },
+          "allow_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "When not empty, only these agent types may sign up. Types are unverified labels unless `require_verified_type` is true."
+          },
+          "deny_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Agent types that may not sign up."
+          },
+          "require_verified_type": {
+            "type": "boolean",
+            "description": "True when an agent's type must be verified by the vendor attestation hook."
+          },
+          "hooks": {
+            "$ref": "#/components/schemas/SignupHooks"
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "True when an override paused new signups, or the server hasn't loaded the override yet. Agents already signed up keep working."
+          }
+        },
+        "description": "A signup policy, with defaults filled in."
+      },
+      "SignupOverride": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "paused",
+          "max_unclaimed",
+          "claim_window_seconds",
+          "scopes",
+          "deny_types",
+          "require_verified_type"
+        ],
+        "description": "Narrows the code policy. It can't turn signup on or widen anything: values past the code ceiling are refused.",
+        "properties": {
+          "paused": {
+            "type": "boolean",
+            "description": "Stops new signups. Agents already signed up keep working."
+          },
+          "max_unclaimed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "A lower unclaimed-agent quota. 0 keeps the code value."
+          },
+          "claim_window_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "A shorter claim window for new agents, at least 60 seconds. 0 keeps the code value."
+          },
+          "scopes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "null keeps the code sandbox. A list replaces it with these scopes, which must be in the code sandbox; an empty list empties it."
+          },
+          "deny_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Agent types to deny, on top of the code list."
+          },
+          "require_verified_type": {
+            "type": "boolean",
+            "description": "True requires verified agent types even when the code policy doesn't."
+          }
+        }
+      },
+      "Me": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "session_id",
+          "depth",
+          "scopes",
+          "methods",
+          "multi_factor",
+          "authenticated_at",
+          "expires_at"
+        ],
+        "properties": {
+          "user_id": {
+            "$ref": "#/components/schemas/ID",
+            "description": "The responsible human. Absent for an agent that no human has claimed."
+          },
+          "profile": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`human`, `agent`, `pat`, `oauth`, or `oauth_refresh`. Clients must accept other values."
+          },
+          "agent_id": {
+            "$ref": "#/components/schemas/ID",
+            "description": "Absent for human sessions."
+          },
+          "session_id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "0 for a human session, 1 for an agent delegated by a human, and so on."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "How the human proved who they are, sorted."
+          },
+          "multi_factor": {
+            "type": "boolean",
+            "description": "Whether the human used a passkey, or TOTP with another factor."
+          },
+          "authenticated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the human last proved who they are."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The absolute expiry of the session."
+          },
+          "changes_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Until when the caller can make changes without a step-up. Absent when a change needs a step-up now, and always for agents."
+          },
+          "signup_changes_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The same for the signup settings, which also need more than one factor."
+          }
+        },
+        "description": "The caller's own session."
+      },
+      "Stats": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "users",
+          "live_sessions",
+          "agents",
+          "events_last_24h"
+        ],
+        "properties": {
+          "users": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Users who have a stored session or own an agent."
+          },
+          "live_sessions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Sessions, human and agent, that are not revoked or past their absolute expiry."
+          },
+          "agents": {
+            "$ref": "#/components/schemas/AgentCounts"
+          },
+          "events_last_24h": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Audit events in the last 24 hours."
+          }
+        },
+        "description": "Totals for an overview."
+      },
+      "AgentCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "active",
+          "unclaimed",
+          "disabled"
+        ],
+        "properties": {
+          "active": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Owned by a user and not disabled."
+          },
+          "unclaimed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Signed themselves up, not claimed, and not disabled."
+          },
+          "disabled": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Disabled, claimed or not."
+          }
+        },
+        "description": "Agents by state."
+      },
+      "ChainStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "verified_through",
+          "checkpoints",
+          "checked_at",
+          "unsealed"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "`verified`, `tampered`, or `unavailable` when the check could not run. The set is open.",
+            "examples": [
+              "verified",
+              "tampered",
+              "unavailable"
+            ]
+          },
+          "verified_through": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The chain position the check reached. When `status` is `tampered`, the first bad position follows it."
+          },
+          "head_hash": {
+            "type": "string",
+            "description": "The hex SHA-256 chain hash at `verified_through`. Absent for an empty chain."
+          },
+          "checkpoints": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many trusted checkpoints the chain was checked against."
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "message": {
+            "type": "string",
+            "description": "What failed, when `status` is not `verified`."
+          },
+          "unsealed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many events were not yet sealed into the chain when the check ran. The check can't detect a change to them. A count that keeps growing means nothing runs `Service.Run`."
+          },
+          "oldest_unsealed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the oldest unsealed event was recorded. Absent when every event is sealed."
+          }
+        },
+        "description": "The last verification of the audit chain."
+      },
+      "Profile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "admin",
+          "disabled"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "The name to show, from the application's user directory."
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "admin": {
+            "type": "boolean",
+            "description": "Whether the application treats the user as an administrator."
+          },
+          "disabled": {
+            "type": "boolean",
+            "description": "Whether the application has disabled the account."
+          }
+        },
+        "description": "What the application's user directory says about a user. Present only when the application passes authadmin.WithDirectory and the directory knows the user."
+      },
+      "Challenge": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "assurance",
+          "satisfy_with"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "The route's action."
+          },
+          "assurance": {
+            "type": "string",
+            "enum": [
+              "none",
+              "recovering",
+              "single",
+              "multi"
+            ],
+            "description": "The minimum assurance the change needs."
+          },
+          "within_seconds": {
+            "type": "integer",
+            "description": "How recent the administrator's sign-in must be."
+          },
+          "human": {
+            "type": "boolean",
+            "description": "True when agents and tokens can't make the change."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Scopes that were missing."
+          },
+          "satisfy_with": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Factors the administrator has that would pass a step-up, strongest first. Empty when none would."
+          },
+          "begin": {
+            "type": "string",
+            "description": "Where to begin a step-up, when the application set one."
+          },
+          "approval": {
+            "type": "object",
+            "description": "An approval an agent can wait for. The admin API never sets it, because only humans make changes there.",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "expires_in": {
+                "type": "integer"
+              }
+            }
+          },
+          "purpose": {
+            "type": "object",
+            "description": "Set when only an elevation for this purpose meets the need.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "resource": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "description": "What would make a refused change succeed."
+      },
+      "Connection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "client_id",
+          "resource",
+          "scopes",
+          "created_at",
+          "last_used_at",
+          "expires_at"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ID",
+            "description": "The grant's root session. Revoke the connection by revoking this session."
+          },
+          "client_id": {
+            "type": "string",
+            "description": "The OAuth client ID, which may be the URL of a client ID metadata document."
+          },
+          "resource": {
+            "type": "string",
+            "description": "The resource the tokens are for."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The latest use of any token in the grant."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConnectionList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "connections"
+        ],
+        "properties": {
+          "connections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Connection"
+            }
+          }
+        }
+      }
+    }
+  }
+}

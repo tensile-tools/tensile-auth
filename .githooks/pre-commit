@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Installed by `just hooks`. Keeps unformatted or failing-lint code out of commits.
+set -euo pipefail
+just fmt-check
+just lint

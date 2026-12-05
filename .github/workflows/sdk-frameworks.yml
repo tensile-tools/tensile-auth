@@ -1,0 +1,81 @@
+name: sdk-frameworks
+
+# Runs the TypeScript SDK's tests against Next.js canary and rc every day,
+# so a pre-release that breaks the SDK shows up before it ships. A failure
+# opens an issue, or comments on the open one. ci.yml tests the pinned
+# versions on every pull request.
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-frameworks
+  cancel-in-progress: false
+
+jobs:
+  next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        next: ["canary", "rc"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      - name: Install the pinned dependencies, then Next.js ${{ matrix.next }}
+        working-directory: sdk
+        env:
+          NEXT_TAG: ${{ matrix.next }}
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm install --no-save --no-audit --no-fund --ignore-scripts "next@$NEXT_TAG"
+          npx next --version
+      # `just sdk` runs npm ci, which would put the pinned Next.js back, so
+      # this job runs its steps on the installed pre-release instead.
+      - name: Type check and unit tests
+        working-directory: sdk
+        run: npm run check && npm test
+      - run: npx playwright install --with-deps chromium
+        working-directory: sdk
+      - run: just sdk-example
+      - run: just sdk-e2e
+
+  report:
+    # Opens an issue when a pre-release fails, or comments on the issue
+    # that is already open, so a broken canary makes one issue, not one a
+    # day.
+    needs: next
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write # to open the issue, or comment on the open one
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="The SDK fails against a Next.js pre-release"
+          body="The daily run of sdk-frameworks failed: $RUN_URL"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body
+          
+          It runs the SDK's type check, unit tests, the example's Playwright tests, and the contract test against \`next@canary\` and \`next@rc\`. See .github/workflows/sdk-frameworks.yml."
+          fi

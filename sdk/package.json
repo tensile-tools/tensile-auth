@@ -1,0 +1,102 @@
+{
+  "name": "@tensile-tools/auth",
+  "version": "0.3.0",
+  "description": "Backend SDK for the tensile-auth server, like Better Auth but built for AI agents: check requests with one call, proxy the browser routes, verify webhooks, and act for a person, with adapters for Next.js, Express, and Hono.",
+  "license": "Apache-2.0",
+  "keywords": [
+    "auth",
+    "authentication",
+    "passkeys",
+    "webauthn",
+    "sessions",
+    "ai-agents",
+    "approvals",
+    "oauth",
+    "mcp",
+    "nextjs",
+    "express",
+    "hono"
+  ],
+  "homepage": "https://auth.tensile.tools/docs/sdk/core/",
+  "bugs": {
+    "url": "https://github.com/tensile-tools/tensile-auth/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tensile-tools/tensile-auth.git",
+    "directory": "sdk"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./next": {
+      "types": "./dist/next.d.ts",
+      "import": "./dist/next.js"
+    },
+    "./express": {
+      "types": "./dist/express.d.ts",
+      "import": "./dist/express.js"
+    },
+    "./hono": {
+      "types": "./dist/hono.d.ts",
+      "import": "./dist/hono.js"
+    }
+  },
+  "files": [
+    "dist",
+    "express/README.md",
+    "hono/README.md",
+    "next/README.md"
+  ],
+  "scripts": {
+    "gen": "openapi-typescript ../server/openapi.json -o src/gen/api.ts",
+    "test": "node --test test/*.test.ts",
+    "check": "tsc --noEmit -p .",
+    "build": "tsc -p tsconfig.build.json",
+    "e2e": "node --test --test-concurrency=1 e2e/*.test.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "peerDependencies": {
+    "@tensile-tools/auth-client": "^0.3.0",
+    "express": "^5.0.0",
+    "hono": "^4.0.0",
+    "next": ">=16.0.0"
+  },
+  "peerDependenciesMeta": {
+    "express": {
+      "optional": true
+    },
+    "hono": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@tensile-tools/auth-client": "file:../client",
+    "@types/express": "^5.0.6",
+    "@types/node": "22.15.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "express": "^5.3.0",
+    "hono": "^4.13.23",
+    "next": "^16.4.6",
+    "openapi-typescript": "7.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "5.8.3"
+  }
+}

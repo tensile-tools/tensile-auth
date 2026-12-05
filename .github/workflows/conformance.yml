@@ -1,0 +1,41 @@
+name: conformance
+
+# Runs the OpenID conformance suite's basic OP and config plans against
+# examples/ghserver, on every version tag and on demand. It takes about
+# 3 minutes. See docs/security/oidc-conformance.md.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: conformance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SUITE_TAG: release-v5.3.4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Fetch the suite's scripts at the same release as its images
+        run: git clone --quiet --depth 1 --branch "$SUITE_TAG" https://gitlab.com/openid/conformance-suite.git "$RUNNER_TEMP/suite"
+      - name: Install the scripts' dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet httpx==0.28.1 pyparsing==3.3.3
+      - run: conformance/run.sh
+        env:
+          SUITE_DIR: ${{ runner.temp }}/suite
+          PYTHON: ${{ runner.temp }}/venv/bin/python

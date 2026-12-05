@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head>{{template "head"}}{{template "card-style"}}<title>Connect a device – Errands</title></head>
+<body><main class="narrow">
+<div class="card">
+<p class="app">Errands</p>
+<h1>Connect a device.</h1>
+{{if .SignedOut}}
+<p class="fine">Sign in first. You come back here to enter the code.</p>
+<div class="acts"><a class="btn fill" href="{{.SignIn}}">Sign in</a></div>
+{{else}}
+<form method="post" class="acts">
+  <label class="f">Code from your device<input name="user_code" value="{{.Code}}" placeholder="XXXX-XXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" autofocus required{{with .Error}} aria-invalid="true" aria-describedby="err"{{end}}></label>
+  {{with .Error}}<p class="err" id="err" role="alert">{{.}}{{if $.Reauth}} <a href="{{$.SignIn}}">Sign in again</a>{{end}}</p>{{end}}
+  <button class="btn fill" type="submit">Continue</button>
+</form>
+{{end}}
+<p class="cap">Enter a code only if you started the sign-in on your own device.</p>
+</div>
+</main>
+</body></html>

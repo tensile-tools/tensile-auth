@@ -1,0 +1,66 @@
+# tensile-auth
+
+> Like Better Auth, but built for AI agents: passkey and email and password sign-in, step-up, agent tokens, and approvals. A Go library, and a server with a TypeScript SDK for apps in other languages.
+
+To add sign-in to a Go app, follow the skill's recipe exactly: it compiles in CI, and `authroutes.Mount` serves every sign-in route, the browser client, and the drop-in elements. Don't write your own sign-in, sign-up, or session handlers, and don't hand-write sign-in or account pages. For a Node, Bun, or Deno app, run `tensile-auth-server` and use `@tensile-tools/auth`.
+
+## Rules agents get wrong
+
+- An agent's `p.User` is its person: a route only the person may use needs `Human: true` or a `p.IsAgent()` check.
+- Store the ID that `NewUser` returns in your user row; every session names the user by it.
+- Run `go svc.Run(ctx)` for the life of the server, or the audit log is never sealed.
+- Serve an MCP server beside the `authhttp.Mux`, not behind it, where MCP tokens get 401.
+- An agent that signed itself up sends its old token to your pickup route in the request body, not in `Authorization`: the claim revoked it. Serve pickup as `authhttp.Public`.
+- Check an agent outside `authhttp.Approvable` with `svc.RequireAgentPart(ctx, p, need)`, not `svc.Require(ctx, p, auth.AgentPart(need))`.
+
+The full list is the skill's [Don't](skills/tensile-auth/SKILL.md#dont) section.
+
+## Start here
+
+- [Agent skill](skills/tensile-auth/SKILL.md): the tested Go recipe, the Next.js shape, the elements, approvals, protecting routes, and what not to do
+- [Quickstart](examples/quickstart/main.go): the whole Go server in 64 lines, with [its page](examples/quickstart/index.html)
+- [Node integration guide](docs/guide-node.md): a Next.js app on the server, from `npm install` to passkeys, step-up, agents, and approvals
+- [Server operator guide](docs/server.md): run the server for an app in any language
+
+## Docs
+
+- [Integration guide](docs/guide.md): passkeys, email and password, recovery, needs, step-up, sessions, tokens, agents, approvals, and the elements
+- [Agent self-signup](docs/design/agent-signup.md): agents that sign themselves up, the sandbox, the claim, and pickup
+- [Error catalog](docs/errors.md): every problem code a client can see, with its status and fix
+- [Browser client](client/README.md): `createAuthClient`, outcomes, `fetch` with step-up, and dev tools
+
+## API
+
+- `auth.New(store, auth.WithLimiter(l), auth.WithLogger(log))`, `go svc.Run(ctx)`, `svc.Require(ctx, p, auth.Need{...})`, `auth.FromContext(ctx)`, `p.IsAgent()`, `auth.Describe(err)` for request errors only
+- `authhttp.NewMux(svc, authhttp.WithClientIP(), authhttp.WithOrigins(o))`, `mux.HandleFunc(pattern, authhttp.Public|authhttp.Need(n), h)`, `authhttp.Approvable`, `mux.Check()`, `authhttp.Error(w, r, err)`
+- `authroutes.Mount(mux, authroutes.Config{Passkeys, Passwords | PasskeyOnly, TOTP, Recovery, NewUser, Scopes})`: it panics unless exactly one of `Passwords` and `PasskeyOnly` is set
+- `passkey.New(svc, store, passkey.Config{RPID, RPName, Origins})`, `password.New(svc, store, password.Config{Mailer, NewUser})`
+- Approvals: `auth.WithApprovalURL`, `auth.WithApprovalNotifier`, `Need.ApprovalTTL` (1 minute to 24 hours, default 5 minutes); the agent retries once with `Tensile-Approval: <id>` and `Prefer: <wait_hint>`, which the app holds until the person decides, at most 60 seconds in a Go app (`authhttp.WithApprovalWait` caps it) and `approvalWait` seconds with the SDK (50 on a long-running server, 0 on serverless); without `wait_hint` it retries after `Retry-After`
+
+## Elements
+
+- [Elements reference](client/src/elements/README.md): `<tensile-sign-in>`, `<tensile-sign-up>`, `<tensile-step-up>`, `<tensile-approval>`, `<tensile-approvals>`, `<tensile-sessions>`, `<tensile-activity>`, `<tensile-wasnt-me>`, `<tensile-two-step>`, and `<tensile-recovery-codes>`, with options, events, and theming
+- Load them with `<script type="module" src="/auth/client/elements/index.js"></script>`; set options with `configure({appName, methods, theme, accent, text})`
+
+## Server
+
+- [Operator guide](docs/server.md): install, configuration, the master key, backups, upgrades, the proxy, monitoring, and troubleshooting
+- [Server package](server/README.md): `tensile-auth-server dev`, `serve`, `migrate`, `check`, and `app-key create`
+- [Compose example](examples/server/README.md): the server with Postgres
+
+## SDK
+
+- [`@tensile-tools/auth`](sdk/README.md): `check` against `POST /v1/check`, waiting for an approval with `approvalWait`, acting for a person, webhooks, the proxy, and the check cache
+- Adapters: [Next.js](sdk/next/README.md), [Express](sdk/express/README.md), and [Hono](sdk/hono/README.md)
+- [Next.js example](sdk/examples/next/README.md): a complete app
+
+## Export and import
+
+- [Leaving guide](docs/export.md): `tensile-auth-server export` and `import`, imports from Auth0, Clerk, and Supabase, and the export format
+- `authexport`: the same export and import, embedded in a Go app without the server
+
+## Optional
+
+- [Agents example](examples/agents/README.md): agents limited to one household, approvals, step-up, device-flow sign-in for a CLI, personal access tokens, the audit log, and an MCP server
+- [Design for v1.0](docs/design/v1.md)
+- [Security invariants](docs/ARCHITECTURE.md#security-invariants-each-one-is-a-test)

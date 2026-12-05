@@ -1,0 +1,103 @@
+{{/*
+  The shared parts of every page: the head, with the fonts and styles,
+  and the centred nav. The fonts are the ones the elements bundle, served
+  by authroutes.Mount under /auth/client/fonts/.
+*/}}
+{{define "head"}}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<style>
+@font-face{font-family:"TensileGeist";font-weight:100 900;font-display:swap;src:url("/auth/client/fonts/geist.woff2") format("woff2")}
+@font-face{font-family:"TensileInter";font-weight:100 900;font-display:swap;src:url("/auth/client/fonts/inter.woff2") format("woff2")}
+@font-face{font-family:"TensileGeistMono";font-weight:100 900;font-display:swap;src:url("/auth/client/fonts/geist-mono.woff2") format("woff2")}
+:root{--ink:#171717;--soft:#4d4d4d;--mute:#6b6b6b;--join:#8f8f8f;--line:#ebebeb;--line-2:#dedede;--paper:#fff;--tile:#f7f6f3;--green:#0a6b34;--green-t:#e3f5ea;--orange:#a83a04;--orange-t:#fdebe1;--violet:#5b34d6;--ul:#b5b5b5;
+--display:"TensileGeist","Geist",system-ui,sans-serif;--text:"TensileInter","Inter",system-ui,sans-serif;--mono:"TensileGeistMono",ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f2;--soft:#b8b8b8;--mute:#9a9a9a;--join:#7d7d7d;--line:#262626;--line-2:#333;--paper:#0d0d0e;--tile:#161617;--green:#4cd685;--green-t:#10291a;--orange:#ff8a4c;--orange-t:#2e1608;--violet:#a98bff;--ul:#5a5a5a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/22px var(--text);-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--ul);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+nav.top{display:flex;justify-content:center;gap:28px;padding:20px 16px 0;font:500 14px/20px var(--text)}
+nav.top a{text-decoration:none;color:var(--mute);padding:10px 2px;min-height:44px;display:inline-flex;align-items:center}
+nav.top a[aria-current="page"]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--ink);text-underline-offset:6px;text-decoration-thickness:1.5px}
+main{max-width:880px;margin:0 auto;padding:40px 16px 96px}
+main.narrow{max-width:422px}
+h1{font:640 44px/1.06 var(--display);letter-spacing:-0.05em;margin:0 0 8px;text-align:center;text-wrap:balance}
+h1 .j{color:var(--join);font-weight:520}
+.lead{color:var(--mute);text-align:center;margin:0 0 40px;text-wrap:balance}
+h2{font:600 20px/26px var(--display);letter-spacing:-0.02em;margin:48px 0 12px}
+.sub{display:flex;justify-content:center;gap:24px;margin:0 0 40px;font:500 14px/20px var(--text)}
+.sub a{text-decoration:none;color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
+.sub a[aria-current="page"]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--ink);text-underline-offset:6px}
+.muted{color:var(--mute)}
+.cap{color:var(--mute);font-size:13px;line-height:18px;margin:8px 0 0}
+.num{font-variant-numeric:tabular-nums lining-nums;text-align:right;white-space:nowrap}
+/* A short cell, such as a date, a status, or a button, that never wraps on a desktop. */
+.nw{white-space:nowrap}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tile{background:var(--tile);border-radius:20px;padding:20px 24px}
+.empty{background:var(--tile);border-radius:20px;padding:24px;color:var(--soft);text-align:center}
+.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:100px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font:500 14px/1.2 var(--text);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.fill{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:13px}
+.lnk{appearance:none;background:none;border:0;padding:0;font:500 14px/20px var(--text);color:var(--ink);text-decoration:underline;text-decoration-color:var(--ul);text-underline-offset:3px;cursor:pointer;min-height:36px}
+form.row{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin-top:16px}
+form.row .grow{flex:1 1 200px}
+label.f{display:grid;gap:2px;font:500 13px/18px var(--text);color:var(--mute)}
+input[type=text],input[type=number],input:not([type]){width:100%;height:44px;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;background:transparent;color:var(--ink);font:400 16px/1 var(--text);padding:0}
+input:focus-visible{outline:0;border-bottom-width:2.5px}
+input::placeholder{color:#767676;opacity:1}
+label.check{display:flex;gap:8px;align-items:center;min-height:44px;color:var(--soft)}
+label.check input{width:18px;height:18px;accent-color:var(--ink)}
+.out{margin:12px 0 0}.out:empty{display:none}
+.out.err{color:var(--orange)}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:12px 8px;text-align:left;vertical-align:baseline}
+th:first-child,td:first-child{padding-left:0}th:last-child,td:last-child{padding-right:0}
+thead th{font:500 13px/18px var(--text);color:var(--mute);border-bottom-color:var(--ink)}
+tbody th{font-weight:500}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:100px;font:500 12px/1 var(--text);background:var(--line);color:var(--soft);white-space:nowrap}
+.chip.green{background:var(--green-t);color:var(--green)}
+.chip.orange{background:var(--orange-t);color:var(--orange)}
+ul.plain{list-style:none;margin:0;padding:0}
+ul.plain>li{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:12px;align-items:center;justify-content:space-between}
+ul.plain>li:last-child{border-bottom:1px solid var(--line)}
+time{font-variant-numeric:tabular-nums}
+@media (max-width:600px){
+  h1{font-size:34px}
+  table.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  table.stack,table.stack tbody,table.stack tr,table.stack th,table.stack td{display:block}
+  table.stack tr{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+  table.stack th,table.stack td{border:0;padding:0;text-align:left}
+  table.stack .nw{white-space:normal}
+  table.stack [data-label]::before{content:attr(data-label) " ";color:var(--mute)}
+  table.stack td.st{grid-column:2;grid-row:1;justify-self:end}
+  table.stack td.act{grid-column:2;grid-row:2/span 3;justify-self:end;align-self:start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>{{end}}
+
+{{define "nav"}}<nav class="top" aria-label="Errands"><a href="/"{{if eq . "home"}} aria-current="page"{{end}}>Households</a><a href="/account"{{if eq . "account"}} aria-current="page"{{end}}>Account</a></nav>{{end}}
+
+{{define "when"}}<time datetime="{{.}}">{{stamp .}}</time>{{end}}
+
+{{/* Formats every <time datetime> as the elements do: "Today, 9:48 AM",
+  and a date-only <time data-date> as "18 Dec" or "Tomorrow". */}}
+{{define "times"}}<script type="module">
+  const now = new Date(), day = 864e5
+  const same = (a, b) => a.toDateString() === b.toDateString()
+  const date = (d) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) })
+  for (const t of document.querySelectorAll('time[datetime]')) {
+    // A date with no time, such as a due date, is a day in the person's
+    // own calendar: read it as local midnight and show no clock.
+    const plain = 'date' in t.dataset
+    const d = plain ? new Date(t.dateTime + 'T00:00') : new Date(t.dateTime)
+    if (isNaN(d)) continue
+    if (plain) {
+      t.textContent = same(d, now) ? 'Today' : same(d, new Date(now.getTime() + day)) ? 'Tomorrow' : date(d)
+      t.title = d.toLocaleDateString(undefined, { dateStyle: 'full' })
+      continue
+    }
+    const clock = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+    t.textContent = same(d, now) ? `Today, ${clock}` : same(d, new Date(now - day)) ? `Yesterday, ${clock}` : `${date(d)}, ${clock}`
+    t.title = d.toLocaleString()
+  }
+</script>{{end}}

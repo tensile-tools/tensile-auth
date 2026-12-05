@@ -1,0 +1,8 @@
+id,email,encrypted_password,email_confirmed_at,created_at,banned_until,deleted_at,identities
+0b6f2a62-1c1e-4d8a-9b31-1a2b3c4d5e01,alice@example.com,$2a$10$BQmWe3LjyjvilvgJVX53.uWzA2vbNiiFvpHO9wMI9dVvklV5sfAPa,2024-03-05 16:35:00.123456+00,2024-03-05 16:34:44.836123+00,,,[]
+0b6f2a62-1c1e-4d8a-9b31-1a2b3c4d5e02,bob@example.com,$2a$10$X6HusFbJV1MSUopnpzj0yu7VJwp65DJYwt2ysyYX5VngLQGBQom/O,,2024-04-01 09:00:00+00,,,[]
+0b6f2a62-1c1e-4d8a-9b31-1a2b3c4d5e03,gabe@example.com,,2024-05-02 10:00:00+00,2024-05-02 10:00:00+00,,,"[{""provider"" : ""google"", ""provider_id"" : ""109876543210987654321""}]"
+0b6f2a62-1c1e-4d8a-9b31-1a2b3c4d5e04,hana@example.com,$2a$10$41OUPzXKW5HI.cRS6xgHV.tvs.Noz1V0da3v/MjolAsDtNmECuMyG,2024-05-03 10:00:00+00,2024-05-03 10:00:00+00,,,"[{""provider"" : ""github"", ""provider_id"" : ""583231""}]"
+0b6f2a62-1c1e-4d8a-9b31-1a2b3c4d5e05,carol@example.com,$2a$10$mML7hf/.9xkV5nhS/fZeQ.zhC8bSNV3jg9F9RAwubq9058CiqgHcm,2024-04-02 09:00:00+00,2024-04-02 09:00:00+00,2999-01-01 00:00:00+00,,[]
+0b6f2a62-1c1e-4d8a-9b31-1a2b3c4d5e06,dan@example.com,,2024-04-03 09:00:00+00,2024-04-03 09:00:00+00,,2024-06-01 00:00:00+00,[]
+0b6f2a62-1c1e-4d8a-9b31-1a2b3c4d5e07,ivan@example.com,,2024-05-04 10:00:00+05:30,2024-05-04 10:00:00+05:30,,,"[{""provider"" : ""apple"", ""provider_id"" : ""001234.0a1b2c3d4e5f.0001""}]"

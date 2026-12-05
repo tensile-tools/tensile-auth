@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quickstart</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 28rem; margin: 4rem auto; padding: 0 1rem; display: grid; gap: 2rem; }
+  [hidden] { display: none !important; }
+</style>
+
+<h1>Quickstart</h1>
+<section id="out">
+  <tensile-sign-in></tensile-sign-in>
+  <tensile-sign-up></tensile-sign-up>
+</section>
+<section id="in" hidden>
+  <tensile-sessions></tensile-sessions>
+  <button id="signout">Sign out</button>
+</section>
+
+<script type="module">
+  import { createAuthClient } from '/auth/client/index.js'
+  import { configure } from '/auth/client/elements/index.js'
+  const auth = createAuthClient()
+  configure({ client: auth, appName: 'Quickstart', methods: 'passkey', theme: 'auto' })
+  const $ = id => document.getElementById(id)
+
+  async function show() {
+    const me = (await auth.me()).outcome === 'ok'
+    $('out').hidden = me
+    $('in').hidden = !me
+  }
+  document.addEventListener('signed-in', e => { e.preventDefault(); show() })
+  document.addEventListener('signed-up', e => { e.preventDefault(); show() })
+  $('signout').onclick = async () => { await auth.signOut(); show() }
+  show()
+</script>
+</html>

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head>{{template "head"}}{{template "card-style"}}<title>Allow access – Errands</title></head>
+<body><main class="narrow">
+<form method="post" class="card">
+<p class="app">Errands</p>
+<h1>Allow {{.Request.ClientName}} to use Errands?</h1>
+<p class="fine">It can:</p>
+<ul>{{range .Request.Scopes}}<li>{{scope .}}</li>{{end}}</ul>
+<input type="hidden" name="request" value="{{.Request.ID}}">
+<div class="acts">
+  <button class="btn fill" name="decision" value="approve">Allow</button>
+  <button class="btn" name="decision" value="deny">Don’t allow</button>
+</div>
+</form>
+</main>
+</body></html>

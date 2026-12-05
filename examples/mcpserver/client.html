@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes web client</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --muted: #888; --ok: #1a7f37; --bad: #cf222e; }
+  body { font: 16px/1.45 system-ui, sans-serif; max-width: 36rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+  p.lead { color: var(--muted); margin: 0 0 1.25rem; }
+  button, input { font: inherit; padding: .6rem .8rem; border-radius: .5rem; border: 1px solid var(--line); }
+  button { cursor: pointer; background: #7c4dff; color: #fff; border-color: #7c4dff; }
+  button.plain { background: none; color: inherit; border-color: var(--line); }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; margin: .75rem 0; }
+  .row input { flex: 1 1 12rem; min-width: 0; }
+  section { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 1.25rem; }
+  h2 { font-size: 1rem; margin: 0 0 .5rem; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #8881; padding: .75rem; border-radius: .5rem; margin: .5rem 0; }
+  ol#log { padding-left: 1.25rem; margin: 0; }
+  ol#log li { margin: .4rem 0; word-break: break-word; }
+  ol#log li.ok::marker { color: var(--ok); }
+  ol#log li.bad { color: var(--bad); }
+  code { font-size: .9em; }
+  [hidden] { display: none !important; }
+  small { color: var(--muted); }
+</style>
+<h1>Notes web client</h1>
+<p class="lead">An MCP client in your browser. It connects to the notes MCP server with OAuth and calls its tools.</p>
+
+<div class="row" id="disconnected">
+  <button id="connect">Connect to Notes</button>
+</div>
+
+<div id="connected" hidden>
+  <p>Connected. <small id="who"></small></p>
+  <div class="row">
+    <input id="text" placeholder="Write a note" maxlength="1000" autocomplete="off">
+    <button id="add">Add note</button>
+  </div>
+  <div class="row">
+    <button class="plain" id="list">List notes</button>
+    <button class="plain" id="tools">List tools</button>
+    <button class="plain" id="forget">Forget token</button>
+  </div>
+  <pre id="out" aria-live="polite"></pre>
+  <p><small>To test revocation, open <a href="/connections">Connections</a>, revoke this client, then come back and list your notes. The server answers 401.</small></p>
+</div>
+
+<section>
+  <h2>What happened</h2>
+  <ol id="log"></ol>
+</section>
+
+<p><small><a href="/">Server home</a> · <a href="/connections">Connections</a> · <a href="/audit">Audit log</a></small></p>
+<script src="/client.js" type="module"></script>

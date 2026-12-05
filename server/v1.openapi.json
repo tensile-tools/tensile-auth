@@ -1,0 +1,1313 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "tensile-auth server app API",
+    "version": "1",
+    "description": "The API an app's backend calls with its app key. Every call except /v1/openapi.json sends Tensile-App-Key."
+  },
+  "components": {
+    "securitySchemes": {
+      "appKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Tensile-App-Key"
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "description": "An RFC 9457 problem, as authhttp writes it and the browser client reads it",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "description": "What happened in this occurrence, for people"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "retry_after": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Seconds to wait before retrying, for throttled"
+          },
+          "challenge": {
+            "$ref": "#/components/schemas/Challenge"
+          }
+        }
+      },
+      "Need": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "human": {
+            "type": "boolean"
+          },
+          "assurance": {
+            "type": "string",
+            "enum": [
+              "none",
+              "recovering",
+              "single",
+              "multi"
+            ]
+          },
+          "within_seconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "approval_ttl_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 86400,
+            "description": "How long an approval for this need lives: 60 to 86400 seconds, or 0 for 5 minutes."
+          }
+        }
+      },
+      "Action": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "summary": {
+            "type": "string"
+          }
+        }
+      },
+      "Principal": {
+        "type": "object",
+        "required": [
+          "user",
+          "session",
+          "kind",
+          "agent",
+          "scopes",
+          "assurance",
+          "methods",
+          "authenticated_at",
+          "expires_at"
+        ],
+        "properties": {
+          "user": {
+            "type": "string"
+          },
+          "session": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "human",
+              "agent",
+              "pat",
+              "oauth"
+            ]
+          },
+          "agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "assurance": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "authenticated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CheckRequest": {
+        "type": "object",
+        "required": [
+          "credential",
+          "request"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "credential": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Exactly one of cookie or authorization; dpop only with authorization",
+            "properties": {
+              "cookie": {
+                "type": "string",
+                "description": "The __Host-session cookie's value"
+              },
+              "authorization": {
+                "type": "string"
+              },
+              "dpop": {
+                "type": "string"
+              }
+            }
+          },
+          "request": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "method": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "description": "The URL the client called on the app; its origin must be one of the server's origins, or the answer refuses with origin_not_allowed"
+              },
+              "client_ip": {
+                "type": "string"
+              },
+              "user_agent": {
+                "type": "string"
+              },
+              "origin": {
+                "type": "string",
+                "description": "The browser's Origin header. Cookie requests get the library's cross-origin protection"
+              },
+              "sec_fetch_site": {
+                "type": "string",
+                "description": "The browser's Sec-Fetch-Site header"
+              }
+            }
+          },
+          "need": {
+            "$ref": "#/components/schemas/Need"
+          },
+          "approval": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "With id, redeems that approval for action; without id, an agent that misses the need gets human_required with an approval for action in challenge.approval",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "action": {
+                "$ref": "#/components/schemas/Action"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "resource": {
+            "type": "string",
+            "description": "The canonical URI of the resource server that checks; tokens bound to another resource are refused"
+          }
+        }
+      },
+      "CheckResponse": {
+        "type": "object",
+        "required": [
+          "allowed",
+          "set_cookies",
+          "headers"
+        ],
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "principal": {
+            "$ref": "#/components/schemas/Principal"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/Problem"
+          },
+          "set_cookies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Meta": {
+        "type": "object",
+        "required": [
+          "version",
+          "api_versions",
+          "preset"
+        ],
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "api_versions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preset": {
+            "type": "string"
+          }
+        }
+      },
+      "Credential": {
+        "type": "object",
+        "description": "One of cookie or authorization; dpop only with authorization",
+        "properties": {
+          "cookie": {
+            "type": "string"
+          },
+          "authorization": {
+            "type": "string"
+          },
+          "dpop": {
+            "type": "string"
+          }
+        }
+      },
+      "Agent": {
+        "type": "object",
+        "required": [
+          "id",
+          "owner",
+          "name",
+          "scopes",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateAgentRequest": {
+        "type": "object",
+        "required": [
+          "subject",
+          "name"
+        ],
+        "properties": {
+          "subject": {
+            "$ref": "#/components/schemas/Credential"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DelegateRequest": {
+        "type": "object",
+        "required": [
+          "subject"
+        ],
+        "properties": {
+          "subject": {
+            "$ref": "#/components/schemas/Credential"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ttl_seconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "key_thumbprint": {
+            "type": "string"
+          }
+        }
+      },
+      "Delegated": {
+        "type": "object",
+        "description": "The agent's token, shown once",
+        "required": [
+          "token",
+          "session",
+          "agent",
+          "scopes",
+          "expires_at"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "session": {
+            "type": "string"
+          },
+          "agent": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RequestApprovalRequest": {
+        "type": "object",
+        "required": [
+          "subject",
+          "action",
+          "need"
+        ],
+        "properties": {
+          "subject": {
+            "$ref": "#/components/schemas/Credential"
+          },
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "need": {
+            "$ref": "#/components/schemas/Need"
+          }
+        }
+      },
+      "ApprovalCreated": {
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "expires_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "agent",
+          "parent",
+          "scopes",
+          "created_at",
+          "last_seen_at",
+          "expires_at",
+          "children"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "human",
+              "agent",
+              "pat",
+              "oauth"
+            ]
+          },
+          "agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Session"
+            }
+          }
+        }
+      },
+      "SessionTree": {
+        "type": "object",
+        "required": [
+          "sessions"
+        ],
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Session"
+            }
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "email_verified",
+          "live_sessions",
+          "agents",
+          "last_seen_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email_verified": {
+            "type": "boolean"
+          },
+          "live_sessions": {
+            "type": "integer"
+          },
+          "agents": {
+            "type": "integer"
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "Challenge": {
+        "type": "object",
+        "description": "What would turn a refused request into a success: the need that failed, and the factors that would meet it",
+        "required": [
+          "action",
+          "assurance",
+          "satisfy_with"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "assurance": {
+            "type": "string",
+            "enum": [
+              "none",
+              "recovering",
+              "single",
+              "multi"
+            ]
+          },
+          "within_seconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "human": {
+            "type": "boolean"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "satisfy_with": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "passkey",
+                "totp",
+                "recovery",
+                "external",
+                "federated",
+                "password",
+                "bridged"
+              ]
+            }
+          },
+          "begin": {
+            "type": "string"
+          },
+          "approval": {
+            "$ref": "#/components/schemas/ChallengeApproval"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/Purpose"
+          }
+        }
+      },
+      "ChallengeApproval": {
+        "type": "object",
+        "description": "The approval an agent can wait for instead of stopping at a refusal",
+        "required": [
+          "id",
+          "summary",
+          "expires_in"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "expires_in": {
+            "type": "integer"
+          },
+          "wait_hint": {
+            "type": "string"
+          }
+        }
+      },
+      "Purpose": {
+        "type": "object",
+        "description": "The purpose an elevation must be for",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/v1/check": {
+      "post": {
+        "operationId": "check",
+        "summary": "Authenticate a credential, apply a need, and redeem or request an approval",
+        "description": "With the header Prefer: wait=N (RFC 7240), N from 1 to 60, a retry that redeems a pending approval is held until the person approves or denies, the approval expires, or N seconds pass, and answers approval_pending when they pass. On the check that creates an approval, N caps the wait that the refusal's fix and wait_hint offer; without the header, the refusal offers no wait and tells the agent to retry after Retry-After. Each app key holds at most 256 waits on each replica; a retry over that answers at once. Give a waiting call a timeout of N seconds plus your usual timeout.",
+        "security": [
+          {
+            "appKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "description": "wait=N, from 1 to 60: how long to hold a retry for the person's decision, and the longest wait the refusal offers. Larger values count as 60.",
+            "schema": {
+              "type": "string",
+              "example": "wait=50"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The server decided; the end user's outcome is in the body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The app key is missing or isn't live: code app_key_invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The app key sent too many requests; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server can't reach its database",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meta": {
+      "get": {
+        "operationId": "meta",
+        "summary": "The server's version, the API versions it serves, and its preset",
+        "security": [
+          {
+            "appKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The server's metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The app key is missing or isn't live: code app_key_invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The app key sent too many requests; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server can't reach its database",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/openapi.json": {
+      "get": {
+        "operationId": "openapi",
+        "summary": "This document",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The OpenAPI document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/users/{id}": {
+      "get": {
+        "operationId": "getUser",
+        "summary": "What the server knows of a user: the address, whether it's verified, and live sessions and agents",
+        "security": [
+          {
+            "appKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No session, agent, or address has this user ID: code not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The app key isn't live (app_key_invalid), or the subject's credential isn't valid (unauthenticated)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The app key sent too many requests; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server can't reach its database",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents": {
+      "post": {
+        "operationId": "createAgent",
+        "summary": "Create an agent for the subject, a person signed in with a human session",
+        "security": [
+          {
+            "appKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAgentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The agent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't valid, or the library refused the call",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The library's rules refuse the subject",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The app key isn't live (app_key_invalid), or the subject's credential isn't valid (unauthenticated)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The app key sent too many requests; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server can't reach its database",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents/{id}/delegate": {
+      "post": {
+        "operationId": "delegate",
+        "summary": "Give the agent a token, delegated from the subject's session",
+        "security": [
+          {
+            "appKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The token, shown once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Delegated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't valid, or the library refused the call",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The library's rules refuse the subject",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The app key isn't live (app_key_invalid), or the subject's credential isn't valid (unauthenticated)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The app key sent too many requests; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server can't reach its database",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/approvals": {
+      "post": {
+        "operationId": "requestApproval",
+        "summary": "Ask the subject agent's human to approve an action; a pending request for the same action returns the same approval",
+        "security": [
+          {
+            "appKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestApprovalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The approval",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't valid, or the library refused the call",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The library's rules refuse the subject",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The app key isn't live (app_key_invalid), or the subject's credential isn't valid (unauthenticated)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The app key sent too many requests; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server can't reach its database",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/tree": {
+      "get": {
+        "operationId": "sessionTree",
+        "summary": "The subject's live sessions, as a tree of delegations",
+        "security": [
+          {
+            "appKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Tensile-Subject",
+            "in": "header",
+            "required": true,
+            "description": "base64url JSON in the shape of Credential",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tree",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTree"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The app key isn't live (app_key_invalid), or the subject's credential isn't valid (unauthenticated)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The app key sent too many requests; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server can't reach its database",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events/stream": {
+      "get": {
+        "operationId": "eventsStream",
+        "summary": "Server-sent events that tell the SDK when to clear its cache: ready once subscribed, then invalidate after each change to sessions, agents, or users. The stream ends when the server stops hearing every change; bypass the cache until it reconnects",
+        "security": [
+          {
+            "appKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stream: event ready, then event invalidate after each change, and a comment every 15 seconds",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The app key is missing or isn't live: code app_key_invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The app key sent too many requests; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server can't hear every change, or can't reach its database; bypass the cache and retry after Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,274 @@
+name: release
+
+# Builds the server image for linux/amd64 and linux/arm64 on every
+# version tag, smoke-tests it, attaches an SPDX SBOM and SLSA
+# provenance, signs it keylessly with cosign, and pushes it to the public
+# package ghcr.io/tensile-tools/tensile-auth-server. The design is in
+# docs/design/server.md, part 1, "The image"; the release gate it
+# follows is in docs/RELEASING.md. It also publishes the npm packages
+# @tensile-tools/auth-client and @tensile-tools/auth at the tag's version.
+#
+# The image is signed keylessly with the workflow's GitHub OIDC
+# identity, and the signature is recorded in Sigstore's public Rekor
+# log. No signing key or secret exists; docs/server.md gives the cosign
+# verify command with the workflow identity.
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/tensile-tools/tensile-auth-server
+
+jobs:
+  # Builds the image for the runner's own platform from the tagged
+  # commit and runs scripts/smoke-server.sh against examples/server,
+  # before anything is pushed.
+  smoke:
+    name: Smoke-test the image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: tensile-auth-server:smoke
+          build-args: VERSION=${{ github.ref_name }}
+      - run: scripts/smoke-server.sh
+        env:
+          SMOKE_IMAGE: tensile-auth-server:smoke
+
+  publish:
+    name: Build and push the image
+    needs: smoke
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Give the environment required reviewers, so a person confirms the
+    # release gate before the image is pushed. This job runs the Docker
+    # build, so it holds no OIDC token; the sign job signs.
+    environment: release
+    permissions:
+      contents: read
+      packages: write # pushes the image to the organization's package
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check that the tag is on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME isn't on main. Tag a commit of main; see docs/RELEASING.md."
+            exit 1
+          fi
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # vX.Y.Z and X.Y, and no latest while the API is below v1.0. A
+      # pre-release tag, such as v0.4.0-rc.1, gets only its own tag.
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=semver,pattern=v{{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      # The Dockerfile cross-compiles in a builder on the runner's own
+      # platform, so arm64 needs no emulator. No build cache: a release
+      # builds from the tagged source alone.
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: VERSION=${{ github.ref_name }}
+          sbom: true
+          provenance: mode=max
+          no-cache: true
+      - name: Summarize
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          {
+            echo "### $IMAGE"
+            echo
+            echo "Digest: \`$DIGEST\`"
+            echo
+            echo "Tags:"
+            echo
+            while read -r t; do [ -n "$t" ] && echo "- \`$t\`"; done <<<"$TAGS"
+          } >>"$GITHUB_STEP_SUMMARY"
+
+  # Signs the pushed index digest keylessly. This is the only job with
+  # an OIDC token, and it runs nothing but cosign: no checkout and no
+  # build, so no dependency or Dockerfile code runs next to the token.
+  sign:
+    name: Sign the image
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The same protected environment as publish: a reviewer approves the
+    # release, and its deployment rules allow only v* tags.
+    environment: release
+    permissions:
+      packages: write # cosign writes the signature next to the image
+      id-token: write # keyless signing with GitHub's OIDC token
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.4
+      # Signs the index digest, which covers both architectures and their
+      # attestations, with the workflow's OIDC identity, then verifies the
+      # signature against that identity before the run finishes.
+      - name: Sign the image keylessly
+        env:
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          cosign sign --yes "$IMAGE@$DIGEST"
+      - name: Verify the signature with the workflow identity
+        env:
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          cosign verify "$IMAGE@$DIGEST" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-github-workflow-trigger push \
+            --certificate-github-workflow-repository "$GITHUB_REPOSITORY" \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF" \
+            >/dev/null
+
+  # Packs @tensile-tools/auth-client and @tensile-tools/auth at the tag's version
+  # with scripts/npm-pack.sh: it refuses a package.json whose version
+  # differs from the tag, installs from the lockfiles, runs the tests,
+  # and builds. This job holds no npm token and no OIDC token, because
+  # it runs the dependencies' code.
+  npm-pack:
+    name: Pack the npm packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check that the tag is on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME isn't on main. Tag a commit of main; see docs/RELEASING.md."
+            exit 1
+          fi
+      # No dependency cache: a release installs from the lockfiles alone.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Pack
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: scripts/npm-pack.sh "$VERSION" "$RUNNER_TEMP/npm"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-packages
+          path: ${{ runner.temp }}/npm/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  # Publishes the tarballs from npm-pack, the client first because the
+  # SDK names it as a peer dependency. It checks out nothing, installs
+  # nothing, and runs no package scripts, so no dependency's code runs
+  # next to the tokens. A version already on npm, for example one
+  # published by hand, is skipped.
+  #
+  # It signs in with npm trusted publishing (OIDC), which also attaches
+  # provenance. On npmjs.com, each package's settings name the trusted
+  # publisher: organization tensile-tools, repository tensile-auth,
+  # workflow release.yml, and environment npm-release. npm adds a trusted
+  # publisher only to a package that exists, so the first version is
+  # published by hand; see docs/RELEASING.md.
+  #
+  # Fallback: until trusted publishing is set up, store a granular npm
+  # access token with read and write access to the @tensile-tools scope as the
+  # NPM_TOKEN secret of the npm-release environment. npm uses OIDC when it
+  # can and the token otherwise. Delete the secret once trusted
+  # publishing works.
+  # It has its own environment, npm-release, which npm's trusted
+  # publisher names, so an OIDC token from the image job (environment
+  # release) can't be exchanged for npm credentials.
+  npm-publish:
+    name: Publish the npm packages
+    needs: npm-pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # A required reviewer of the npm-release environment confirms the
+    # release gate before anything is published.
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-packages
+          path: npm
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Check that npm supports trusted publishing
+        run: |
+          have=$(npm --version)
+          if [ "$(printf '%s\n' 11.5.1 "$have" | sort -V | head -n1)" != 11.5.1 ]; then
+            echo "::error::npm $have is older than 11.5.1, the first version with trusted publishing."
+            exit 1
+          fi
+      - name: Publish
+        env:
+          # Fallback only; empty once trusted publishing is set up.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          version=${VERSION#v}
+          dist_tag=latest
+          case $version in *-*) dist_tag=next ;; esac
+          for name in auth-client auth; do
+            tarball="npm/tensile-tools-$name-$version.tgz"
+            if [ ! -s "$tarball" ]; then
+              echo "::error::$tarball is missing from the npm-packages artifact."
+              exit 1
+            fi
+            if npm view "@tensile-tools/$name@$version" version >/dev/null 2>&1; then
+              echo "@tensile-tools/$name@$version is already on npm; skipping it."
+              continue
+            fi
+            npm publish "$tarball" --access public --provenance --ignore-scripts --tag "$dist_tag"
+          done

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a new password</title>
+<main id="page" data-endpoint="{{.Prefix}}/password/reset" data-kind="reset">
+  <h1>Choose a new password</h1>
+  <p>Opening this page changes nothing. Setting a new password signs you out everywhere.</p>
+  <form id="form">
+    <p id="code-row" hidden><label>Code from the email<br><input id="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"></label></p>
+    <p><label>New password<br><input id="password" type="password" autocomplete="new-password" required></label></p>
+    <button type="submit">Set password</button>
+  </form>
+  <p id="status" role="status"></p>
+  <noscript><p>Turn on JavaScript to reset your password here, or type the code from the email in the tab where you started.</p></noscript>
+</main>
+<script src="{{.Prefix}}/password/link.js"></script>
+</html>

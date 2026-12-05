@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirm your email address</title>
+<main id="page" data-endpoint="{{.Prefix}}/password/confirm" data-kind="confirm">
+  <h1>Confirm your email address</h1>
+  <p>Opening this page changes nothing. Choose <strong>Confirm</strong> to confirm your address.</p>
+  <form id="form">
+    <p id="code-row" hidden><label>Code from the email<br><input id="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"></label></p>
+    <p id="password-row" hidden><label>Your password<br><input id="password" type="password" autocomplete="current-password"></label></p>
+    <button type="submit">Confirm</button>
+  </form>
+  <p id="status" role="status"></p>
+  <noscript><p>Turn on JavaScript to confirm here, or type the code from the email in the tab where you started.</p></noscript>
+</main>
+<script src="{{.Prefix}}/password/link.js"></script>
+</html>

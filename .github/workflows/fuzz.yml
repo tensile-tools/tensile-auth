@@ -1,0 +1,55 @@
+name: fuzz
+
+# Runs every fuzz target: for 2 minutes each every Monday, for 5 minutes
+# each on every version tag, and for a chosen time on demand. The weekly
+# run saves the corpus that Go builds up, so each run continues from the
+# last one, and pull requests start from it too (see the fuzz job in
+# ci.yml). A weekly run takes about 30 minutes.
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      fuzztime:
+        description: Time per fuzz target, for example 2m
+        default: 2m
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      - id: corpus
+        run: echo "dir=$(go env GOCACHE)/fuzz" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.corpus.outputs.dir }}
+          key: fuzz-corpus-
+          restore-keys: fuzz-corpus-
+      - run: just fuzz
+        env:
+          FUZZTIME: ${{ github.event_name == 'push' && '5m' || inputs.fuzztime || '2m' }}
+      # Only runs on main save the corpus, so a tag or a branch can't
+      # change what later runs start from.
+      - if: always() && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.corpus.outputs.dir }}
+          key: fuzz-corpus-${{ github.run_id }}

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head>{{template "head"}}<title>{{.Household.Name}} – Errands</title>
+<style>.notes{display:block;color:var(--mute);font-weight:400}.overdue{color:var(--orange)}
+.agents li .nm{display:flex;flex-direction:column;min-width:0}.agents li .nm b{font-weight:500;color:var(--violet)}
+.plain.feed>li{display:block}.feed li b{font-weight:600}.feed li b.agent{color:var(--violet)}.feed li time{display:block;color:var(--mute);font-size:13px;line-height:18px}
+.token{margin-top:16px}.token code{display:block;font:400 13px/20px var(--mono);margin:8px 0 12px;word-break:break-all}</style></head>
+<body>{{template "nav" .Nav}}
+<main>
+<h1>{{.Household.Name}}</h1>
+{{template "tabs" .}}
+<h2 id="tasks">Tasks</h2>
+{{- if .Tasks}}
+<table class="stack" aria-labelledby="tasks">
+<thead><tr><th scope="col">Task</th><th scope="col">Assignee</th><th scope="col" class="nw">Due</th><th scope="col" class="num">Amount</th><th scope="col" class="nw">Status</th><th scope="col" class="nw"><span class="vh">Action</span></th></tr></thead>
+<tbody>
+{{- range .Tasks}}
+<tr><th scope="row">{{.Title}}{{if .Notes}}<span class="notes">{{.Notes}}</span>{{end}}</th>
+<td{{if .AssigneeName}} data-label="Assignee:"{{end}}>{{if .AssigneeName}}{{.AssigneeName}}{{else}}<span class="muted">Anyone</span>{{end}}</td>
+<td class="nw"{{if .DueDate}} data-label="Due:"{{end}}>{{if .DueDate}}<time datetime="{{.DueDate}}" data-date>{{.DueDate}}</time>{{if .Overdue}} <span class="overdue">Overdue</span>{{end}}{{else}}<span class="muted">No due date</span>{{end}}</td>
+<td class="num">{{if .AmountCents}}{{money .AmountCents}}{{end}}</td>
+<td class="st nw"><span class="chip{{if eq .Status "paid"}} green{{end}}">{{status .Status}}</span></td>
+<td class="act nw">{{if eq .Status "open"}}<button class="btn sm" data-complete="{{.ID}}" aria-label="Mark done: {{.Title}}">Mark done</button>{{end}}</td></tr>
+{{- end}}
+</tbody>
+</table>
+{{- else}}
+<p class="empty">No tasks yet. Add the first one below.</p>
+{{- end}}
+<form id="task" class="row" aria-label="Add a task">
+  <label class="f grow">Task<input id="title" autocomplete="off" required></label>
+  <label class="f" style="flex:0 1 160px">Amount in dollars<input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Optional"></label>
+  <button class="btn fill" type="submit">Add task</button>
+</form>
+
+<h2 id="agents">Agents</h2>
+<p class="muted">An agent works in this household only. It can list and complete tasks, and it asks you before it marks a task paid.</p>
+{{- if .Agents}}
+<ul class="plain agents" aria-labelledby="agents">
+{{- range .Agents}}
+<li><span class="nm"><b>{{.Name}}</b><small class="muted">Added {{template "when" .CreatedAt}}</small></span><button class="btn sm" data-revoke="{{.ID}}" aria-label="Revoke {{.Name}}">Revoke</button></li>
+{{- end}}
+</ul>
+{{- else}}
+<p class="empty">No agents yet.</p>
+{{- end}}
+<form id="agent" class="row" aria-label="Create an agent">
+  <label class="f grow">Agent name<input id="agent-name" autocomplete="off" placeholder="For example, Claude Code" required></label>
+  <button class="btn fill" type="submit">Create agent</button>
+  <label class="check" style="flex-basis:100%"><input id="agent-pay" type="checkbox" checked> It can ask you to mark tasks paid</label>
+</form>
+<div id="out" class="out err" role="alert"></div>
+
+<h2 id="feed">Recent activity</h2>
+{{- if .Activity}}
+<ul class="plain feed" aria-labelledby="feed">
+{{- range .Activity}}
+<li><b{{if .Agent}} class="agent"{{end}}>{{.Who}}</b> {{.What}}{{template "when" .At}}</li>
+{{- end}}
+</ul>
+{{- else}}
+<p class="empty">Nothing has happened here yet.</p>
+{{- end}}
+</main>
+{{template "times"}}
+<script type="module">
+  const household = {{.Household.ID}}
+  const out = document.getElementById('out')
+  async function call(method, path, body) {
+    const r = await fetch(path, {method, headers: {'Content-Type': 'application/json'},
+      body: body === undefined ? undefined : JSON.stringify(body)})
+    const data = await r.json()
+    if (!r.ok) throw new Error(data.error ?? `${data.title}. ${data.fix ?? ''}`)
+    return data
+  }
+  const show = (e) => { out.className = 'out err'; out.textContent = e.message }
+  document.getElementById('task').onsubmit = async (e) => {
+    e.preventDefault()
+    const body = {title: document.getElementById('title').value}
+    const amount = Math.round(Number(document.getElementById('amount').value) * 100)
+    if (amount > 0) body.amount_cents = amount
+    try { await call('POST', `/api/v1/households/${household}/tasks`, body); location.reload() } catch (e) { show(e) }
+  }
+  for (const b of document.querySelectorAll('[data-complete]')) {
+    b.onclick = async () => {
+      try { await call('POST', `/api/v1/tasks/${b.dataset.complete}/complete`); location.reload() } catch (e) { show(e) }
+    }
+  }
+  for (const b of document.querySelectorAll('[data-revoke]')) {
+    b.onclick = async () => {
+      try { await call('POST', `/api/v1/agents/${b.dataset.revoke}/revoke`); location.reload() } catch (e) { show(e) }
+    }
+  }
+  document.getElementById('agent').onsubmit = async (e) => {
+    e.preventDefault()
+    const scopes = ['errands:read', 'errands:write']
+    if (document.getElementById('agent-pay').checked) scopes.push('errands:pay')
+    try {
+      const a = await call('POST', '/api/v1/agents',
+        {name: document.getElementById('agent-name').value, household_id: household, scopes})
+      const tile = Object.assign(document.createElement('div'), {className: 'tile token'})
+      const copy = Object.assign(document.createElement('button'), {className: 'btn sm', type: 'button', textContent: 'Copy token'})
+      copy.onclick = async () => { await navigator.clipboard.writeText(a.token); copy.textContent = 'Copied' }
+      tile.append(Object.assign(document.createElement('b'), {textContent: `${a.name}’s token`}),
+        Object.assign(document.createElement('p'), {className: 'cap', textContent: 'Copy it now. Errands doesn’t show it again.'}),
+        Object.assign(document.createElement('code'), {textContent: a.token}), copy)
+      out.className = 'out'
+      out.replaceChildren(tile)
+    } catch (e) { show(e) }
+  }
+</script>
+</body></html>

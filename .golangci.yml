@@ -1,0 +1,156 @@
+# golangci-lint v2 configuration.
+# Strict on purpose: this is a security library. Prefer fixing over excluding,
+# and every //nolint needs a linter name and a reason (enforced by nolintlint).
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    # Correctness
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - nilerr
+    - nilnil
+    - errorlint
+    - bodyclose
+    - noctx
+    - contextcheck
+    - containedctx
+    - fatcontext
+    - durationcheck
+    - makezero
+    - reassign
+    - recvcheck
+    - exhaustive
+    - forcetypeassert
+    - copyloopvar
+    - wastedassign
+    - musttag
+    # Security
+    - gosec
+    # Style and API hygiene
+    - revive
+    - gocritic
+    - errname
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - perfsprint
+    - intrange
+    - sloglint
+    - misspell
+    - predeclared
+    - mirror
+    - nakedret
+    - dupword
+    - canonicalheader
+    - exptostd
+    - nolintlint
+    # Complexity
+    - gocognit
+    - cyclop
+    # Tests
+    - thelper
+    - tparallel
+    - usetesting
+
+  settings:
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # readability beats a few bytes of padding here
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+    gosec:
+      severity: low
+      confidence: low
+    revive:
+      enable-all-rules: false
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: var-naming
+        - name: receiver-naming
+        - name: error-naming
+        - name: error-strings
+        - name: error-return
+        - name: errorf
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: unexported-return
+        - name: indent-error-flow
+        - name: superfluous-else
+        - name: unused-parameter
+        - name: unreachable-code
+        - name: redefines-builtin-id
+        - name: time-naming
+        - name: increment-decrement
+        - name: use-any
+        - name: early-return
+    gocritic:
+      enabled-tags: [diagnostic, performance, style]
+      disabled-checks:
+        - hugeParam # values are passed by value deliberately where immutability matters
+    exhaustive:
+      default-signifies-exhaustive: false
+    sloglint:
+      kv-only: false
+      attr-only: true
+      no-global: all
+      context: scope
+      static-msg: true
+      key-naming-case: snake
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    gocognit:
+      min-complexity: 20
+    thelper:
+      test:
+        # storetest's per-case functions take *testing.T but are test bodies,
+        # not helpers; failures must point at them, not at Run.
+        begin: false
+    cyclop:
+      max-complexity: 15
+    nakedret:
+      max-func-lines: 0
+    misspell:
+      locale: US
+
+  exclusions:
+    generated: strict
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters: [gosec, forcetypeassert, cyclop, gocognit, dupword]
+      # The benchmark runs the claude CLI and the agents' apps, and reads
+      # paths from its own flags, by design.
+      - path: ^bench/
+        linters: [gosec]
+        text: "G204|G304|G703"
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    gofumpt:
+      extra:
+        group-params: true
+        clothe-returns: true
+    goimports:
+      local-prefixes:
+        - tensile.tools/auth
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

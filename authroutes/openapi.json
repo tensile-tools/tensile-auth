@@ -1,0 +1,2321 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "tensile-auth browser routes",
+    "version": "1",
+    "description": "The routes authroutes.Mount serves for the browser client. The browser calls them on the app's own origin, with the __Host-session cookie. Each operation that isn't public names its need's action in x-tensile-action."
+  },
+  "tags": [
+    {
+      "name": "browser",
+      "description": "Routes the browser client calls"
+    }
+  ],
+  "paths": {
+    "/auth/passkey/sign-up/begin": {
+      "post": {
+        "operationId": "passkeySignUpBegin",
+        "summary": "Begin a passkey sign-up: returns WebAuthn creation options",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkey/sign-up/finish": {
+      "post": {
+        "operationId": "passkeySignUpFinish",
+        "summary": "Finish a passkey sign-up and start a session",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkey/sign-in/begin": {
+      "post": {
+        "operationId": "passkeySignInBegin",
+        "summary": "Begin a passkey sign-in: returns WebAuthn request options",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkey/sign-in/finish": {
+      "post": {
+        "operationId": "passkeySignInFinish",
+        "summary": "Finish a passkey sign-in and start a session",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkey/step-up/begin": {
+      "post": {
+        "operationId": "passkeyStepUpBegin",
+        "summary": "Begin a passkey step-up for the signed-in person",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkey/step-up/finish": {
+      "post": {
+        "operationId": "passkeyStepUpFinish",
+        "summary": "Finish a passkey step-up",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkey/add/begin": {
+      "post": {
+        "operationId": "passkeyAddBegin",
+        "summary": "Begin adding a passkey to the signed-in person's account",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkey/add/finish": {
+      "post": {
+        "operationId": "passkeyAddFinish",
+        "summary": "Finish adding a passkey",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkey/credentials": {
+      "get": {
+        "operationId": "passkeyCredentials",
+        "summary": "List the signed-in person's passkeys",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sign-out": {
+      "post": {
+        "operationId": "signOut",
+        "summary": "Sign out: revoke the session in the cookie and clear it",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "operationId": "me",
+        "summary": "The signed-in person's session",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/client/": {
+      "get": {
+        "operationId": "client",
+        "summary": "The browser client's files",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/dbsc/start": {
+      "post": {
+        "operationId": "dbscStart",
+        "summary": "Bind the session to the device with Device Bound Session Credentials",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/dbsc/refresh": {
+      "post": {
+        "operationId": "dbscRefresh",
+        "summary": "Refresh a device-bound session's short-lived cookie",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/totp/verify": {
+      "post": {
+        "operationId": "totpVerify",
+        "summary": "Finish a sign-in with a TOTP code",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/totp/enroll": {
+      "post": {
+        "operationId": "totpEnroll",
+        "summary": "Begin enrolling a TOTP authenticator",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/totp/confirm": {
+      "post": {
+        "operationId": "totpConfirm",
+        "summary": "Confirm a TOTP enrolment with a code",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/totp/status": {
+      "get": {
+        "operationId": "totpStatus",
+        "summary": "The person's own authenticator app: whether it is set up, confirmed, or locked",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.totp.status",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enrolled": {
+                      "type": "boolean"
+                    },
+                    "confirmed": {
+                      "type": "boolean"
+                    },
+                    "locked": {
+                      "type": "boolean"
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "enrolled",
+                    "confirmed",
+                    "locked"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/totp/remove": {
+      "post": {
+        "operationId": "totpRemove",
+        "summary": "Remove the person's authenticator app; needs a sign-in from the last 10 minutes",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.totp.remove",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enrolled": {
+                      "type": "boolean"
+                    },
+                    "confirmed": {
+                      "type": "boolean"
+                    },
+                    "locked": {
+                      "type": "boolean"
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "enrolled",
+                    "confirmed",
+                    "locked"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/recovery/sign-in": {
+      "post": {
+        "operationId": "recoverySignIn",
+        "summary": "Sign in with a recovery code, in recovery mode",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/recovery/generate": {
+      "post": {
+        "operationId": "recoveryGenerate",
+        "summary": "Generate a new set of recovery codes",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/recovery/confirm": {
+      "post": {
+        "operationId": "recoveryConfirm",
+        "summary": "Confirm that the person saved the recovery codes",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password/sign-up": {
+      "post": {
+        "operationId": "passwordSignUp",
+        "summary": "Sign up with an email address and a password",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password/sign-in": {
+      "post": {
+        "operationId": "passwordSignIn",
+        "summary": "Sign in with an email address and a password",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password/confirm": {
+      "post": {
+        "operationId": "passwordConfirm",
+        "summary": "Confirm an email address with the code from its link",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "passwordConfirmPage",
+        "summary": "The page an email confirmation link opens; it changes nothing on load",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password/forgot": {
+      "post": {
+        "operationId": "passwordForgot",
+        "summary": "Send a password reset link",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password/reset": {
+      "post": {
+        "operationId": "passwordReset",
+        "summary": "Set a new password with the code from a reset link",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "passwordResetPage",
+        "summary": "The page a reset link opens; it changes nothing on load",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password/step-up": {
+      "post": {
+        "operationId": "passwordStepUp",
+        "summary": "Step up with the password",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password/change": {
+      "post": {
+        "operationId": "passwordChange",
+        "summary": "Change the password",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password/add": {
+      "post": {
+        "operationId": "passwordAdd",
+        "summary": "Add a password to an account that has none",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password/remove": {
+      "post": {
+        "operationId": "passwordRemove",
+        "summary": "Remove the password",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/email/change": {
+      "post": {
+        "operationId": "emailChange",
+        "summary": "Change the email address",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/email/resend": {
+      "post": {
+        "operationId": "emailResend",
+        "summary": "Send the confirmation link again",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password/status": {
+      "get": {
+        "operationId": "passwordStatus",
+        "summary": "Whether the person has a password and a confirmed address",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password/link.js": {
+      "get": {
+        "operationId": "passwordLinkScript",
+        "summary": "The script of the email-link pages",
+        "tags": [
+          "browser"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/setup": {
+      "get": {
+        "operationId": "setup",
+        "summary": "What the preset asks the person to set up next",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.session",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/approvals": {
+      "get": {
+        "operationId": "approvalsList",
+        "summary": "The signed-in person's pending agent approvals",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.approvals.list",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/approvals/{id}": {
+      "get": {
+        "operationId": "approvalView",
+        "summary": "One of the person's approvals",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.approvals.view",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/approvals/{id}/begin": {
+      "post": {
+        "operationId": "approvalBegin",
+        "summary": "Begin approving with a passkey: returns WebAuthn request options bound to the approval",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.approvals.begin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/approvals/{id}/finish": {
+      "post": {
+        "operationId": "approvalFinish",
+        "summary": "Finish approving with the passkey's receipt",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.approvals.finish",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/approvals/{id}/deny": {
+      "post": {
+        "operationId": "approvalDeny",
+        "summary": "Deny an approval",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.approvals.deny",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sessions": {
+      "get": {
+        "operationId": "sessionsList",
+        "summary": "The person's sessions and the agents delegated from them",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.sessions.list",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sessions/{id}/revoke": {
+      "post": {
+        "operationId": "sessionRevoke",
+        "summary": "Revoke one of the person's own sessions and what is delegated from it",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.sessions.revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sessions/revoke-others": {
+      "post": {
+        "operationId": "sessionsRevokeOthers",
+        "summary": "Revoke every other session of the person",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.sessions.revoke_others",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/activity": {
+      "get": {
+        "operationId": "activity",
+        "summary": "The person's own audit events and whether the audit chain verifies",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.activity",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/recovery/sign-ins": {
+      "get": {
+        "operationId": "recoverySignIns",
+        "summary": "Recent sign-ins with a recovery code",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.recovery.sign_ins",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/recovery/undo": {
+      "post": {
+        "operationId": "recoveryUndo",
+        "summary": "Undo a recovery: revoke its session and what it changed",
+        "tags": [
+          "browser"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-tensile-action": "auth.recovery.undo",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A refusal, as an RFC 9457 problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-session"
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "description": "An RFC 9457 problem, as authhttp writes it and the browser client reads it",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "description": "What happened in this occurrence, for people"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "retry_after": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Seconds to wait before retrying, for throttled"
+          },
+          "challenge": {
+            "$ref": "#/components/schemas/Challenge"
+          }
+        }
+      },
+      "Challenge": {
+        "type": "object",
+        "description": "What would turn a refused request into a success: the need that failed, and the factors that would meet it",
+        "required": [
+          "action",
+          "assurance",
+          "satisfy_with"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "assurance": {
+            "type": "string",
+            "enum": [
+              "none",
+              "recovering",
+              "single",
+              "multi"
+            ]
+          },
+          "within_seconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "human": {
+            "type": "boolean"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "satisfy_with": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "passkey",
+                "totp",
+                "recovery",
+                "external",
+                "federated",
+                "password",
+                "bridged"
+              ]
+            }
+          },
+          "begin": {
+            "type": "string"
+          },
+          "approval": {
+            "$ref": "#/components/schemas/ChallengeApproval"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/Purpose"
+          }
+        }
+      },
+      "ChallengeApproval": {
+        "type": "object",
+        "description": "The approval an agent can wait for instead of stopping at a refusal",
+        "required": [
+          "id",
+          "summary",
+          "expires_in"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "expires_in": {
+            "type": "integer"
+          },
+          "wait_hint": {
+            "type": "string"
+          }
+        }
+      },
+      "Purpose": {
+        "type": "object",
+        "description": "The purpose an elevation must be for",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

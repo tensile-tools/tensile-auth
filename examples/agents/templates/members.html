@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head>{{template "head"}}<title>Members – {{.Household.Name}} – Errands</title></head>
+<body>{{template "nav" .Nav}}
+<main>
+<h1>{{.Household.Name}}</h1>
+{{template "tabs" .}}
+<h2 id="members">Members</h2>
+<table class="stack" aria-labelledby="members"><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col" class="nw">Role</th></tr></thead>
+<tbody>
+{{- range .Members}}
+<tr><th scope="row">{{.PersonName}}</th><td>{{.PersonEmail}}</td><td class="nw"><span class="chip">{{role .Role}}</span></td></tr>
+{{- end}}
+</tbody></table>
+<p class="cap">Owners invite members, change roles, and remove members through the API.</p>
+</main>
+</body></html>

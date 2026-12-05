@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head>{{template "head"}}<title>Review a request – Errands</title></head>
+<body>{{template "nav" .Nav}}
+<main class="narrow">
+<h1 class="vh">Review a request from your agent</h1>
+<tensile-approval approval-id="{{.ID}}" sign-in-href="/signin"></tensile-approval>
+</main>
+<script type="module">
+  import { configure } from '/auth/client/elements/index.js'
+  configure({ appName: 'Errands', theme: 'auto' })
+</script>
+</body></html>

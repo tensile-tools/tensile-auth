@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head>{{template "head"}}<title>Create an account – Errands</title></head>
+<body><main class="narrow">
+<h1 class="vh">Create an Errands account</h1>
+<tensile-sign-up redirect="/" sign-in-href="/signin"></tensile-sign-up>
+</main>
+<script type="module">
+  import { configure } from '/auth/client/elements/index.js'
+  configure({ appName: 'Errands', theme: 'auto' })
+</script>
+</body></html>

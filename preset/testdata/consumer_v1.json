@@ -1,0 +1,99 @@
+{
+  "name": "consumer@1",
+  "passwords": true,
+  "verification": 1,
+  "min_length": 8,
+  "confirm_ttl": 86400000000000,
+  "reset_ttl": 600000000000,
+  "breached": "required",
+  "second_factor": "optional",
+  "recovery": {
+    "gate": false,
+    "require_codes": false
+  },
+  "nudge": {
+    "kind": "passkey",
+    "every": 604800000000000
+  },
+  "policy": {
+    "HumanIdle": 2592000000000000,
+    "HumanMax": 2592000000000000,
+    "AgentIdle": 900000000000,
+    "AgentMax": 28800000000000,
+    "MaxDepth": 4,
+    "RotateGrace": 10000000000,
+    "PATDefault": 2592000000000000,
+    "PATMax": 31622400000000000,
+    "PATIdle": 7776000000000000,
+    "OAuthMax": 31622400000000000,
+    "OAuthIdle": 7776000000000000
+  },
+  "full_session": "single",
+  "asvs": {
+    "level": 1,
+    "misses": [
+      {
+        "id": "6.3.3",
+        "level": 2,
+        "note": "Multi-factor authentication isn't required; a password alone signs in."
+      }
+    ],
+    "deviations": [
+      {
+        "id": "6.2.8",
+        "level": 1,
+        "note": "Passwords are normalized to NFC, as NIST SP 800-63B-4 recommends."
+      },
+      {
+        "id": "6.3.1",
+        "level": 1,
+        "note": "No number of failed attempts locks a password; the limiter only slows attempts."
+      },
+      {
+        "id": "6.3.8",
+        "level": 3,
+        "note": "With VerifyLater, signing in after a sign-up shows whether it created the account."
+      },
+      {
+        "id": "6.4.1",
+        "level": 1,
+        "note": "An agent's claim code works until its claim deadline: 7 days by default, at most 30."
+      },
+      {
+        "id": "6.5.5",
+        "level": 2,
+        "note": "TOTP accepts the current and the previous 30-second step."
+      },
+      {
+        "id": "7.2.4",
+        "level": 2,
+        "note": "A rotated-out token works for the 10-second rotation grace."
+      },
+      {
+        "id": "7.3.1",
+        "level": 2,
+        "note": "Human sessions idle out after more than the 1 hour of NIST AAL2."
+      },
+      {
+        "id": "7.3.2",
+        "level": 2,
+        "note": "Human sessions last longer than the 24 hours of NIST AAL2."
+      },
+      {
+        "id": "7.5.1",
+        "level": 2,
+        "note": "Factor changes need a session that authenticated within 10 minutes, not an authentication for each change."
+      },
+      {
+        "id": "11.4.1",
+        "level": 2,
+        "note": "TOTP uses HMAC-SHA-1, for authenticator apps."
+      },
+      {
+        "id": "11.5.1",
+        "level": 2,
+        "note": "Recovery codes have 120 bits, as 6.5.2 allows for lookup secrets."
+      }
+    ]
+  }
+}

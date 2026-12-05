@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head>{{template "head"}}<title>Sign in – Errands</title>
+<style>main{display:grid;gap:24px;justify-items:stretch}.note{margin:0;color:var(--soft);text-align:center;text-wrap:balance}</style></head>
+<body><main class="narrow">
+<h1 class="vh">Sign in to Errands</h1>
+{{with .Note}}<p class="note">{{.}}</p>
+{{end}}<tensile-sign-in redirect="/" sign-up-href="/signup"></tensile-sign-in>
+</main>
+<script type="module">
+  import { configure } from '/auth/client/elements/index.js'
+  configure({ appName: 'Errands', theme: 'auto' })
+</script>
+</body></html>

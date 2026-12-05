@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passkey example</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1b1b1f; --muted: #6b6b76; --bg: #fafafa; --card: #fff; --line: #e3e3e8; --accent: #2b59c3; --bad: #b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #ececf1; --muted: #9a9aa6; --bg: #121214; --card: #1b1b1f; --line: #2c2c33; --accent: #8fb0ff; --bad: #ffb4ab; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  main { max-width: 26rem; margin: 3rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.25rem; margin: 0 0 1.5rem; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  h2 { font-size: 1rem; margin: 0 0 .75rem; }
+  label { display: block; font-size: .875rem; color: var(--muted); margin-bottom: .25rem; }
+  input { width: 100%; font: inherit; padding: .5rem .625rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; }
+  button { font: inherit; padding: .5rem .875rem; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--card); }
+  .row { display: flex; gap: .5rem; margin-top: .75rem; flex-wrap: wrap; }
+  .muted { color: var(--muted); font-size: .875rem; }
+  .error { color: var(--bad); font-size: .875rem; margin: -1rem 0 1rem; }
+  .error:empty { display: none; }
+  ol.codes { font: 15px/1.8 ui-monospace, monospace; padding-left: 1.5rem; margin: .5rem 0; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; margin: 0; font-size: .875rem; }
+  dt { color: var(--muted); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Passkey example</h1>
+  <p class="error" id="error" role="alert"></p>
+
+  <div id="signed-out">
+    <section>
+      <h2>Sign in</h2>
+      <button class="primary" id="signin">Sign in with a passkey</button>
+    </section>
+    <section>
+      <h2>Create an account</h2>
+      <label for="name">Name shown in your passkey manager</label>
+      <input id="name" autocomplete="username" maxlength="64" placeholder="alice@example.com">
+      <div class="row"><button id="signup">Create a passkey</button></div>
+    </section>
+    <section>
+      <h2>Lost your passkey?</h2>
+      <label for="code">Recovery code</label>
+      <input id="code" autocomplete="one-time-code" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">
+      <div class="row"><button id="redeem">Use recovery code</button></div>
+    </section>
+  </div>
+
+  <div id="signed-in" hidden>
+    <section>
+      <h2 id="hello"></h2>
+      <dl id="facts"></dl>
+      <div class="row">
+        <button id="stepup">Confirm it's you</button>
+        <button id="add-passkey">Add a passkey</button>
+        <button id="new-codes">New recovery codes</button>
+        <button id="signout">Sign out</button>
+      </div>
+    </section>
+  </div>
+
+  <section id="codes-box" hidden>
+    <h2>Save your recovery codes</h2>
+    <p class="muted">Each code signs you in once if you lose your passkeys. Store them somewhere safe. They aren't shown again.</p>
+    <ol class="codes" id="codes"></ol>
+    <div class="row"><button class="primary" id="saved">I saved them</button></div>
+  </section>
+
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: body === undefined && path === "/api/me" ? "GET" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), { status: res.status });
+  return data;
+}
+
+async function create(options) {
+  const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(options.publicKey);
+  return (await navigator.credentials.create({ publicKey })).toJSON();
+}
+
+async function get(options) {
+  const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options.publicKey);
+  return (await navigator.credentials.get({ publicKey })).toJSON();
+}
+
+function showCodes(codes) {
+  $("codes").replaceChildren(...codes.map((c) => Object.assign(document.createElement("li"), { textContent: c })));
+  $("codes-box").hidden = false;
+}
+
+async function refresh() {
+  try {
+    const me = await api("/api/me");
+    $("hello").textContent = `Signed in as ${me.name || "an account"}`;
+    const facts = {
+      "Signed in with": me.methods?.join(", ") || "none",
+      "Multi-factor": me.multiFactor ? "yes" : "no",
+      "Recently confirmed": me.fresh ? "yes" : "no",
+      "Recovery codes left": me.recoveryCodes,
+    };
+    $("facts").replaceChildren(...Object.entries(facts).flatMap(([k, v]) => [
+      Object.assign(document.createElement("dt"), { textContent: k }),
+      Object.assign(document.createElement("dd"), { textContent: v, style: "margin:0" }),
+    ]));
+    $("signed-in").hidden = false;
+    $("signed-out").hidden = true;
+  } catch {
+    $("signed-in").hidden = true;
+    $("signed-out").hidden = false;
+  }
+}
+
+async function stepUp() {
+  const cred = await get(await api("/api/stepup/begin", {}));
+  await api("/api/stepup/finish", cred);
+}
+
+function action(id, fn) {
+  $(id).addEventListener("click", async () => {
+    $("error").textContent = "";
+    try { await fn(); } catch (e) { $("error").textContent = e.name === "NotAllowedError" ? "The passkey prompt was closed." : e.message; }
+    await refresh();
+  });
+}
+
+action("signup", async () => {
+  const cred = await create(await api("/api/signup/begin", { name: $("name").value.trim() }));
+  showCodes((await api("/api/signup/finish", cred)).recoveryCodes);
+});
+action("signin", async () => {
+  await api("/api/signin/finish", await get(await api("/api/signin/begin", {})));
+});
+action("redeem", async () => {
+  const { remaining } = await api("/api/recovery/redeem", { code: $("code").value });
+  $("code").value = "";
+  $("error").textContent = `Signed in with a recovery code. ${remaining} left. Add a new passkey and generate new codes.`;
+});
+action("stepup", stepUp);
+// withFreshSession runs fn, and if the server asks for a recent sign-in,
+// confirms the user with a passkey and runs it again.
+async function withFreshSession(fn) {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e.message !== "step_up_required") throw e;
+    await stepUp();
+    return fn();
+  }
+}
+
+action("add-passkey", () => withFreshSession(async () => {
+  await api("/api/passkeys/finish", await create(await api("/api/passkeys/begin", {})));
+}));
+action("new-codes", () => withFreshSession(async () => {
+  showCodes((await api("/api/recovery/codes", {})).recoveryCodes);
+}));
+action("signout", () => api("/api/signout", {}));
+$("saved").addEventListener("click", () => { $("codes-box").hidden = true; });
+
+refresh();
+</script>
+</body>
+</html>

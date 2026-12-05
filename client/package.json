@@ -1,0 +1,53 @@
+{
+  "name": "@tensile-tools/auth-client",
+  "version": "0.3.0",
+  "description": "Browser client for tensile-auth, like Better Auth but built for AI agents: passkey ceremonies with honest outcomes, one problem shape, step-up and approval challenges, password-manager sync, and tab sync.",
+  "license": "Apache-2.0",
+  "keywords": [
+    "auth",
+    "authentication",
+    "passkeys",
+    "webauthn",
+    "browser",
+    "web-components",
+    "step-up",
+    "ai-agents",
+    "approvals"
+  ],
+  "homepage": "https://auth.tensile.tools/docs/guides/browser-client/",
+  "bugs": {
+    "url": "https://github.com/tensile-tools/tensile-auth/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tensile-tools/tensile-auth.git",
+    "directory": "client"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "check": "tsc --noEmit -p .",
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "npm run build"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "typescript": "5.8.3"
+  }
+}

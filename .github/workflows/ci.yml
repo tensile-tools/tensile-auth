@@ -1,0 +1,299 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A new push to a pull request replaces its run; runs on main finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    # Decides which jobs this change needs: a docs-only change runs
+    # nothing else. .github/scripts/changes.sh holds the rules.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.files.outputs.go }}
+      sdk: ${{ steps.files.outputs.sdk }}
+      client: ${{ steps.files.outputs.client }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: .github/scripts/changes.sh
+
+  lint:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+      - name: tidy
+        run: |
+          go mod tidy -diff
+          (cd tools && go mod tidy -diff)
+
+  test:
+    # The race tests, split into three shards that run in parallel: the
+    # server, export and password (Argon2 under the race detector), and
+    # every other package. `just cover` measures coverage locally.
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    name: test (${{ matrix.go }}, ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ["1.26.x", "1.27.x"]
+        shard: [server, export-password, rest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+      - name: Race tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          m=tensile.tools/auth
+          case "$SHARD" in
+            server) pkgs="$m/server" ;;
+            export-password) pkgs="$m/authexport $m/password" ;;
+            rest) pkgs=$(go list ./... | grep -vxF -e "$m/server" -e "$m/authexport" -e "$m/password") ;;
+          esac
+          # shellcheck disable=SC2086
+          go test -race -shuffle=on -count=1 $pkgs
+
+  test-pg:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auth
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      TENSILE_AUTH_PG_URL: postgres://postgres:postgres@localhost:5432/auth?sslmode=disable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go test -race -shuffle=on -count=1 -v -run TestAuthenticateLatency ./pgstore/
+      - run: go test -race -shuffle=on -count=1 ./pgstore/
+
+  test-redis:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    services:
+      valkey:
+        image: valkey/valkey:8-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      TENSILE_AUTH_REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go test -race -shuffle=on -count=1 ./ratelimit/redislimit/ ./dpop/redisreplay/
+
+  gh-e2e:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    timeout-minutes: 10
+    # Runs the real gh CLI against examples/ghserver: gh auth login with
+    # the device flow and with a personal access token. gh needs HTTPS on
+    # port 443.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: gh --version
+      - run: sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
+      - run: go test -count=1 -v -run TestRealGH ./examples/ghserver/
+        env:
+          TENSILE_AUTH_GH_E2E: "1"
+
+  fuzz:
+    # On a pull request, fuzzes only the targets that its changes can
+    # affect, starting from the corpus that fuzz.yml saves each week.
+    # fuzz.yml runs every target on a schedule and on version tags.
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.go == 'true'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      - id: corpus
+        run: echo "dir=$(go env GOCACHE)/fuzz" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.corpus.outputs.dir }}
+          key: fuzz-corpus-
+          restore-keys: fuzz-corpus-
+      - run: FUZZTIME=30s just fuzz-changed "origin/$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
+  api:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      - name: API compatibility with the latest release tag
+        # Skips when there's no earlier tag of tensile.tools/auth; see
+        # api-check in the justfile.
+        run: just api-check
+
+  client:
+    # The browser client: type check, tests, and a rebuild that must match
+    # the committed client/dist.
+    needs: changes
+    if: needs.changes.outputs.client == 'true'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      - run: just client
+
+  sdk:
+    # The TypeScript SDK with its pinned dependencies: the unit and type
+    # checks, the example's Playwright tests, and the contract test
+    # against the server built from the same commit, on Node 22 and 24.
+    # sdk-frameworks.yml runs Next.js canary and rc daily.
+    needs: changes
+    if: needs.changes.outputs.sdk == 'true'
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: sdk/package-lock.json
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      - run: just sdk
+      # Cache the Chromium download by Playwright version; the system
+      # libraries it needs still install on every run.
+      - id: playwright
+        working-directory: sdk
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - id: browsers
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+        working-directory: sdk
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+        working-directory: sdk
+      - if: steps.browsers.outputs.cache-hit != 'true' && github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: just sdk-example
+      - run: just sdk-e2e
+
+  vuln:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Scan with the newest Go release: standard-library fixes ship as
+      # patch releases, and the go.mod floor would pin an old patch.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          check-latest: true
+      - run: go version
+      - run: go tool -modfile=tools/go.mod govulncheck ./...

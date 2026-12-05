@@ -1,0 +1,14 @@
+coverage.out
+*.test
+/testdata/fuzz/**/corpus-local/
+.DS_Store
+skills/tensile-auth/testdata/
+/passkeyapp
+# Binaries that `go build ./examples/...` and `go build ./cmd/...` leave at
+# the root, and the one conformance/run.sh builds.
+/agents
+/quickstart
+/ghserver
+/mcpserver
+/tensile-auth-server
+/conformance/bin/

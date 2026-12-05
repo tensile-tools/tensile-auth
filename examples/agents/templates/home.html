@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>{{template "head"}}<title>Your households – Errands</title>
+<style>.homes{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));list-style:none;margin:0;padding:0}
+.homes a{display:flex;align-items:flex-end;min-height:120px;padding:20px 24px;border-radius:20px;background:var(--tile);text-decoration:none;font:600 20px/24px var(--display);letter-spacing:-0.02em;text-wrap:balance}
+.homes a:hover{background:var(--line)}</style></head>
+<body>{{template "nav" .Nav}}
+<main>
+<h1>Your households</h1>
+<p class="lead">Signed in as {{.User.Name}}</p>
+{{- if .Households}}
+<ul class="homes">
+{{- range .Households}}
+<li><a href="/ui/households/{{.ID}}">{{.Name}}</a></li>
+{{- end}}
+</ul>
+{{- else}}
+<p class="empty">You don’t have a household yet. Create one to share tasks and bills.</p>
+{{- end}}
+<h2 id="new-title">Create a household</h2>
+<form id="new" class="row" aria-labelledby="new-title">
+  <label class="f grow">Name<input id="name" autocomplete="off" required></label>
+  <button class="btn fill" type="submit">Create household</button>
+</form>
+<p id="out" class="out err" role="alert"></p>
+</main>
+<script type="module">
+  document.getElementById('new').onsubmit = async (e) => {
+    e.preventDefault()
+    const r = await fetch('/api/v1/households', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name: document.getElementById('name').value})})
+    if (r.ok) { location.reload(); return }
+    const p = await r.json()
+    document.getElementById('out').textContent = p.error ?? `${p.title}. ${p.fix ?? ''}`
+  }
+</script>
+</body></html>

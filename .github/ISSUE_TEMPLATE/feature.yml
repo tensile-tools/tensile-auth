@@ -1,0 +1,18 @@
+name: Feature request or question
+description: Ask how to do something, or ask for something the library doesn't do.
+labels: [question]
+body:
+  - type: textarea
+    id: building
+    attributes:
+      label: What you're building
+      description: The app, and who signs in to it, people, agents, or both.
+    validations:
+      required: true
+  - type: textarea
+    id: ask
+    attributes:
+      label: What you need
+      description: What you tried, and where the docs or the API fell short.
+    validations:
+      required: true

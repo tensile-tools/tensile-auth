@@ -1,0 +1,57 @@
+# The tensile-auth server with Postgres 18, for trying it on one machine.
+#
+#   openssl rand -base64 32 > master_key
+#   docker compose up --build
+#
+# The server listens on localhost:8080, for an app at
+# http://localhost:3000 that proxies /auth/ to it. Back up master_key
+# apart from the database: losing it loses every TOTP secret.
+name: tensile-auth
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: auth
+      POSTGRES_DB: auth
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes: [postgres:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "auth", "-d", "auth"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  tensile-auth:
+    build:
+      context: ../..
+    depends_on:
+      postgres: { condition: service_healthy }
+    read_only: true
+    user: "65532:65532"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      TENSILE_AUTH_DATABASE_URL_FILE: /run/secrets/database_url
+      TENSILE_AUTH_MASTER_KEY_FILE: /run/secrets/master_key
+      TENSILE_AUTH_ORIGINS: http://localhost:3000
+      # Passkeys only, so the example needs no mail server. To turn
+      # passwords on, set a preset with passwords and
+      # TENSILE_AUTH_PASSWORDS__MAILER_URL_FILE.
+      TENSILE_AUTH_PRESET: passkey-only@1
+      TENSILE_AUTH_PASSWORDS__ENABLED: "false"
+    secrets: [database_url, master_key]
+    # Only the API. The ops port, 9090, stays inside the network.
+    ports: ["127.0.0.1:8080:8080"]
+
+secrets:
+  master_key:
+    file: ./master_key
+  postgres_password:
+    file: ./postgres_password
+  database_url:
+    file: ./database_url
+
+volumes:
+  postgres: {}

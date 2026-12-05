@@ -1,0 +1,39 @@
+# Runs the OpenID conformance suite against examples/ghserver. See
+# docs/security/oidc-conformance.md, and conformance/run.sh, which builds
+# the server, starts this file, and runs the test plan.
+name: tensile-conformance
+
+services:
+  mongodb:
+    image: mongo:6.0.13
+  server:
+    image: registry.gitlab.com/openid/conformance-suite:${SUITE_TAG:-latest}
+    environment:
+      BASE_URL: https://localhost.emobix.co.uk:8443
+      BASE_MTLS_URL: https://localhost.emobix.co.uk:8444
+      MONGODB_HOST: mongodb
+      SPRING_PROFILES_ACTIVE: dev
+      # The suite's own sign-in needs these set, though dev mode skips it.
+      OIDC_GOOGLE_CLIENTID: google-client
+      OIDC_GOOGLE_SECRET: google-secret
+      OIDC_GITLAB_CLIENTID: gitlab-client
+      OIDC_GITLAB_SECRET: gitlab-secret
+    depends_on: [mongodb]
+  nginx:
+    image: registry.gitlab.com/openid/conformance-suite/nginx:${SUITE_TAG:-latest}
+    ports: ["8443:8443"]
+    networks:
+      default:
+        aliases: [localhost.emobix.co.uk]
+    depends_on: [server]
+  # The provider under test, at https://tensile, with a self-signed
+  # certificate. The suite doesn't check provider certificates in dev mode.
+  tensile:
+    image: alpine:3
+    volumes: ["./bin:/app:ro"]
+    command:
+      - /app/ghserver
+      - -host=tensile
+      - -addr=:443
+      - -self-signed=/tmp/cert.pem
+      - -conformance=https://localhost.emobix.co.uk:8443/test/a/tensile/callback

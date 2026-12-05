@@ -1,0 +1,33 @@
+consumer@1: ASVS Level 1, and Level 2 except 6.3.3
+
+  Passwords:             on
+  Verification:          later: a sign-up can sign in before confirming the address
+  Minimum length:        8 characters
+  Breached passwords:    required: PasswordConfig refuses a configuration without password.Config.Breached; set it to pwned.New(pwned.Options{})
+  Confirmation codes:    work for 24 hours
+  Reset codes:           work for 10 minutes
+  Second factor:         optional
+  Recovery gate:         none
+  Nudge:                 a passkey, right after the first sign-in, then at most once every 7 days, with "Skip for now" and no permanent opt-out
+  Human sessions:        end after 30 days idle, and 30 days at most
+  Agent sessions:        end after 15 minutes idle, and 8 hours at most
+  Delegation:            at most 4 deep; a rotated-out token works for 10 seconds
+  Personal access tokens: 30 days by default, 366 days at most, ended after 90 days unused
+  OAuth grants:          366 days at most, ended after 90 days unused
+  Your routes need:      a signed-in session with one factor: preset.Need(action)
+
+OWASP ASVS 5.0: Level 1.
+Misses:
+  6.3.3   (Level 2) Multi-factor authentication isn't required; a password alone signs in.
+Deviations, none of which fails a requirement (docs/security/asvs-5.0.md):
+  6.2.8   (Level 1) Passwords are normalized to NFC, as NIST SP 800-63B-4 recommends.
+  6.3.1   (Level 1) No number of failed attempts locks a password; the limiter only slows attempts.
+  6.3.8   (Level 3) With VerifyLater, signing in after a sign-up shows whether it created the account.
+  6.4.1   (Level 1) An agent's claim code works until its claim deadline: 7 days by default, at most 30.
+  6.5.5   (Level 2) TOTP accepts the current and the previous 30-second step.
+  7.2.4   (Level 2) A rotated-out token works for the 10-second rotation grace.
+  7.3.1   (Level 2) Human sessions idle out after more than the 1 hour of NIST AAL2.
+  7.3.2   (Level 2) Human sessions last longer than the 24 hours of NIST AAL2.
+  7.5.1   (Level 2) Factor changes need a session that authenticated within 10 minutes, not an authentication for each change.
+  11.4.1  (Level 2) TOTP uses HMAC-SHA-1, for authenticator apps.
+  11.5.1  (Level 2) Recovery codes have 120 bits, as 6.5.2 allows for lookup secrets.

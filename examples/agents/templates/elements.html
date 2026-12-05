@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Element options – Errands</title>
+<style>
+body{margin:0;font:15px/1.5 system-ui;background:#fff;color:#171717}
+body.dark{background:#0a0a0a;color:#f2f2f2}body.dark label{color:#b8b8b8}body.dark pre{background:#161616}body.dark select,body.dark input{background:#161617;color:#f2f2f2;border-color:#333}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 96px;display:grid;gap:32px}
+h1{font:600 28px/1.2 system-ui;margin:0;text-align:center}
+form{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:center}
+label{display:grid;gap:4px;font-size:13px;color:#4d4d4d}
+select,input{font:inherit;padding:6px 8px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#171717;min-height:36px}
+pre{margin:0;padding:12px;background:#f7f6f3;border-radius:12px;overflow-x:auto;font-size:13px}
+.grid{display:grid;gap:40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),390px));justify-content:center;align-items:start}
+</style></head>
+<body><main>
+<h1>Element options</h1>
+<form id="cfg" aria-label="Options">
+  <label>Methods<select name="methods"><option>both</option><option>passkey</option><option>password</option></select></label>
+  <label>Comes first<select name="first"><option>passkey</option><option>password</option></select></label>
+  <label>Theme<select name="theme"><option>light</option><option>dark</option><option>auto</option></select></label>
+  <label>Accent<select name="accent"><option value="ink">Ink</option><option value="#7c4dff">Violet</option><option value="#0a84ff">Blue</option><option value="#12a150">Green</option><option value="#f2590d">Orange</option><option value="#e5484d">Red</option></select></label>
+  <label>Corners<select name="radius"><option>round</option><option>soft</option><option>sharp</option></select></label>
+  <label>Font<select name="font"><option>geist</option><option>tight</option><option>serif</option><option>system</option></select></label>
+  <label>Density<select name="density"><option>comfortable</option><option>compact</option></select></label>
+  <label>Headline<select name="headline"><option>sentence</option><option>title</option></select></label>
+  <label>Logo<select name="logo"><option>none</option><option>letter</option></select></label>
+  <label>App name<input name="appName" value="Errands"></label>
+  <label>Sign-in headline<input name="headlineText" placeholder="Welcome back to Errands."></label>
+</form>
+<pre><code id="out"></code></pre>
+<div class="grid">
+  <tensile-sign-in></tensile-sign-in>
+  <tensile-sign-up></tensile-sign-up>
+  <tensile-step-up subject="Ravi Patel" action="to remove" detail="Loses access right away."></tensile-step-up>
+</div>
+</main>
+<script type="module">
+  import { configure, defaults } from '/auth/client/elements/index.js'
+  const form = document.getElementById('cfg')
+  const apply = () => {
+    const c = Object.fromEntries(new FormData(form))
+    configure(c)
+    const diff = Object.entries(c).filter(([k, v]) => v !== defaults[k])
+    document.getElementById('out').textContent = diff.length
+      ? `configure({\n${diff.map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n')}\n})`
+      : 'configure({}) // every option at its default'
+    document.body.classList.toggle('dark', c.theme === 'dark')
+  }
+  form.addEventListener('input', apply)
+  apply()
+</script>
+</body></html>
