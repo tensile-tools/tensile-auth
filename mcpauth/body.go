@@ -82,11 +82,18 @@ func parseMessage(raw json.RawMessage) (call rpcCall, isCall bool, err error) {
 			return rpcCall{}, false, err
 		}
 	}
+	// params.name must be a string in every message, not only in a call,
+	// so no body reads one way here and fails to read in another JSON
+	// decoder (invariant 166).
+	var name string
+	n, hasName := params["name"]
+	if hasName && json.Unmarshal(n, &name) != nil {
+		return rpcCall{}, false, bodyErr("params.name must be a string")
+	}
 	if method != "tools/call" {
 		return rpcCall{}, false, nil
 	}
-	var name string
-	if n, ok := params["name"]; !ok || json.Unmarshal(n, &name) != nil || name == "" {
+	if !hasName || name == "" {
 		return rpcCall{}, false, bodyErr("tools/call needs params.name, a string")
 	}
 	return rpcCall{tool: name, args: params["arguments"]}, true, nil
