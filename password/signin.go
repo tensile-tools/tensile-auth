@@ -69,7 +69,7 @@ func (p *Passwords) SignIn(ctx context.Context, address, password string, o Sign
 		return SignedIn{}, fmt.Errorf("password: reading the address: %w", err)
 	}
 	device := p.knownDevice(ctx, o.Device, key, rec, pw, found)
-	if terr := p.rt.AllowTarget(ctx, ActionSignIn, targetKey(target, device)); terr != nil {
+	if terr := p.rt.AllowTarget(ctx, ActionSignIn, p.targetKey(target, device)); terr != nil {
 		return SignedIn{}, terr
 	}
 	h, own, err := p.stored(ctx, pw)

@@ -197,7 +197,7 @@ func newFixture(t *testing.T, configure ...func(*password.Config)) *fixture {
 		mail:  &mailbox{}, lim: &limiter{}, clock: &clock{now: t0}, logs: &syncWriter{w: &bytes.Buffer{}},
 	}
 	logger := slog.New(slog.NewTextHandler(f.logs, nil))
-	svc, err := auth.New(f.store, auth.WithClock(f.clock.Now), auth.WithLimiter(f.lim), auth.WithLogger(logger))
+	svc, err := auth.New(f.store, auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)), auth.WithClock(f.clock.Now), auth.WithLimiter(f.lim), auth.WithLogger(logger))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -81,7 +81,7 @@ func (p *Passwords) prepareSignUp(ctx context.Context, in SignUpInput) (address,
 	case kerr != nil:
 		return "", "", "", kerr
 	}
-	if terr := p.rt.AllowTarget(ctx, ActionSignUp, targetKey(key, nil)); terr != nil {
+	if terr := p.rt.AllowTarget(ctx, ActionSignUp, p.targetKey(key, nil)); terr != nil {
 		return "", "", "", terr
 	}
 	if berr := p.checkBreached(ctx, n); berr != nil {
@@ -113,7 +113,7 @@ func (p *Passwords) createNow(ctx context.Context, in SignUpInput, address, key,
 		return p.notice(ctx, KindSignUp, device, Message{Kind: MessageSignUpClosed, To: address})
 	}
 	now := p.rt.Now()
-	label := auth.EmailLabel(key)
+	label := p.svc.EmailLabel(key)
 	evs := []auth.Event{p.event(ctx, auth.EventEmailAdded, u, label), p.event(ctx, auth.EventPasswordSet, u, "password")}
 	err = p.store.ClaimEmail(ctx, auth.EmailClaim{
 		Record: auth.EmailRecord{Key: key, Address: address, User: u, CreatedAt: now},
@@ -155,7 +155,7 @@ func (p *Passwords) ResendVerification(ctx context.Context, who auth.Principal) 
 	case rec.Verified():
 		return nil
 	}
-	if terr := p.rt.AllowTarget(ctx, ActionResend, targetKey(rec.Key, nil)); terr != nil {
+	if terr := p.rt.AllowTarget(ctx, ActionResend, p.targetKey(rec.Key, nil)); terr != nil {
 		return terr
 	}
 	c, err := p.issue(ctx, KindVerify, who.User, "", sessionDevice(who), &codeData{Key: rec.Key})

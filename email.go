@@ -2,8 +2,6 @@ package auth
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"time"
 )
 
@@ -135,21 +133,13 @@ type PasswordSet struct {
 	At  time.Time
 }
 
-// EmailLabel names an address in the audit log without revealing it:
-// "email:" followed by 16 hexadecimal digits, the first 8 bytes of the
-// SHA-256 of the normalized address.
-func EmailLabel(key string) string {
-	sum := sha256.Sum256([]byte(key))
-	return "email:" + hex.EncodeToString(sum[:8])
-}
-
 // PasswordInvalid is the hash that marks a password an administrator
 // invalidated. It matches no password.
 const PasswordInvalid = "!"
 
 // Audit event kinds for addresses and passwords. Stores append them in the
 // same transaction as the change. Factor holds an address label from
-// [EmailLabel], or "password"; no event holds an address, a password, a
+// [Service.EmailLabel], or "password"; no event holds an address, a password, a
 // hash, or a code.
 const (
 	// EventEmailAdded is an address a user didn't have before.

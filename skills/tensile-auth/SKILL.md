@@ -46,7 +46,13 @@ For an app in another language, see [Not a Go app? Run the server and use the SD
    		return nil, err
    	}
    	// The logger also gets every 500 that authhttp writes.
-   	svc, err := auth.New(store, auth.WithLimiter(limiter), auth.WithLogger(slog.Default()))
+   	// 32 random bytes kept for the life of the audit log, for example
+   	// from `openssl rand -hex 32`. The password package needs it.
+   	auditKey, err := hex.DecodeString(os.Getenv("AUTH_AUDIT_KEY"))
+   	if err != nil {
+   		return nil, err
+   	}
+   	svc, err := auth.New(store, auth.WithLimiter(limiter), auth.WithAuditKey(auditKey), auth.WithLogger(slog.Default()))
    	if err != nil {
    		return nil, err
    	}

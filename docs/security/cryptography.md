@@ -47,7 +47,7 @@ Update this page in the same change that adds or replaces an algorithm. The [OWA
 | Email link codes and known-device tokens | `crypto/rand`, base62, as session tokens; stored as SHA-256 | About 256 bits per code | `internal/emailcode.Issue`, `password.newDevice` |
 | Typed email codes | `crypto/rand`, 8 Crockford base32 characters; stored as Argon2id v19, 7,168 KiB, 5 iterations, 1 thread, compared in constant time | 40 bits per code; 16-byte salt from `crypto/rand`; 32-byte output; 5 wrong guesses delete it | `internal/emailcode.Issue`, `internal/emailcode.PeekTyped` |
 | Sign-up binding comparison | Constant-time comparison | None | `password.authorizeSignUp` |
-| Address labels and per-address limiter keys (not security) | Truncated SHA-256 of the normalized address | None | `auth.EmailLabel`, `password.targetKey` |
+| Address labels in the audit log and per-address limiter keys | HMAC-SHA-256 of the normalized address, with a purpose and length-prefixed parts, truncated to 128 bits | The application's audit key from `auth.WithAuditKey`, at least 32 bytes; the server generates and seals its own (key kind `audit`), which never rotates | `Service.Pseudonym`, `Service.EmailLabel`, `password.targetKey` |
 | Breached-password lookup (not a storage hash) | SHA-1 of the password after NFC; only the first 5 hexadecimal characters leave the process | None | `password/pwned` |
 | Server key ring | AES-256-GCM, as for TOTP secrets; a key-check value detects a wrong master key | The operator's 32-byte `master_key` seals every key the server stores | `server` (`masterRing`, `prepareKeys`) |
 | ID token signing (server) | ES256 (ECDSA P-256) | A server-generated key, rotatable | `server` (key kind `oidc`) |

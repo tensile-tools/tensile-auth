@@ -119,7 +119,7 @@ func newAppWith(t *testing.T, p *preset.Preset) *app {
 	t.Helper()
 	c := &clock{now: time.Now().UTC().Truncate(time.Minute)}
 	store := memstore.New()
-	opts := []auth.Option{auth.WithClock(c.Now), auth.WithLimiter(allowAll{}), auth.WithRecoveryHold(0)}
+	opts := []auth.Option{auth.WithClock(c.Now), auth.WithLimiter(allowAll{}), auth.WithRecoveryHold(0), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize))}
 	if p != nil {
 		opts = p.ServiceOptions(opts...)
 	}

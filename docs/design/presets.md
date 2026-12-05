@@ -4,7 +4,7 @@ A preset is one line of configuration that gives a developer a safe, complete se
 
 ```go
 p := preset.MustGet(preset.Standard) // "standard@1"
-svc, err := auth.New(store, p.ServiceOptions(auth.WithLimiter(limiter))...)
+svc, err := auth.New(store, p.ServiceOptions(auth.WithLimiter(limiter), auth.WithAuditKey(auditKey))...)
 pw, err := password.New(svc, store, p.PasswordConfig(password.Config{Mailer: mailer, NewUser: newUser}))
 authroutes.Mount(mux, authroutes.Config{Passkeys: pk, Passwords: pw, Recovery: codes, Preset: &p})
 ```

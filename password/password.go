@@ -232,6 +232,9 @@ func New(svc *auth.Service, store Store, cfg Config) (*Passwords, error) {
 	if !rt.HasLimiter() {
 		return nil, fmt.Errorf("%w: the service has no limiter; add one with auth.WithLimiter", ErrConfig)
 	}
+	if !svc.HasAuditKey() {
+		return nil, fmt.Errorf("%w: the service has no audit key; add one with auth.WithAuditKey and at least 32 random bytes, so audit labels and rate-limit keys don't reveal addresses", ErrConfig)
+	}
 	if _, dev := cfg.Mailer.(*devMailer); dev && !rt.DevTools() {
 		return nil, fmt.Errorf("%w: DevMailer needs a service with auth.WithDevTools", ErrConfig)
 	}
@@ -458,18 +461,16 @@ func (p *Passwords) checkBreached(ctx context.Context, password string) error {
 	return nil
 }
 
-// targetKey is the key of the per-target limit for an address: the first
-// 32 hexadecimal digits of the SHA-256 of "password", NUL, and the key,
-// and, for a known device, NUL and the device token's hash. It doesn't
-// reveal whether the address has an account.
-func targetKey(key string, device []byte) string {
-	h := sha256.New()
-	h.Write([]byte("password\x00" + key))
-	if device != nil {
-		h.Write([]byte{0})
-		h.Write(device)
+// targetKey is the key of the per-target limit for address key, and for
+// device, the device token's hash, when it isn't nil. It is a pseudonym
+// under the Service's audit key, so it doesn't reveal whether the address
+// has an account, and a limiter backend such as Redis never holds a value
+// that names an address.
+func (p *Passwords) targetKey(key string, device []byte) string {
+	if device == nil {
+		return p.svc.Pseudonym("password-target", []byte(key))
 	}
-	return hex.EncodeToString(h.Sum(nil))[:32]
+	return p.svc.Pseudonym("password-target-device", []byte(key), device)
 }
 
 // codeData is the JSON a code carries.

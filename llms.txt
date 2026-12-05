@@ -31,7 +31,7 @@ The full list is the skill's [Don't](skills/tensile-auth/SKILL.md#dont) section.
 
 ## API
 
-- `auth.New(store, auth.WithLimiter(l), auth.WithLogger(log))`, `go svc.Run(ctx)`, `svc.Require(ctx, p, auth.Need{...})`, `auth.FromContext(ctx)`, `p.IsAgent()`, `auth.Describe(err)` for request errors only
+- `auth.New(store, auth.WithLimiter(l), auth.WithAuditKey(key), auth.WithLogger(log))` (the audit key is 32+ secret random bytes kept for the life of the audit log; `password.New` requires it), `go svc.Run(ctx)`, `svc.Require(ctx, p, auth.Need{...})`, `auth.FromContext(ctx)`, `p.IsAgent()`, `auth.Describe(err)` for request errors only
 - `authhttp.NewMux(svc, authhttp.WithClientIP(), authhttp.WithOrigins(o))`, `mux.HandleFunc(pattern, authhttp.Public|authhttp.Need(n), h)`, `authhttp.Approvable`, `mux.Check()`, `authhttp.Error(w, r, err)`
 - `authroutes.Mount(mux, authroutes.Config{Passkeys, Passwords | PasskeyOnly, TOTP, Recovery, NewUser, Scopes})`: it panics unless exactly one of `Passwords` and `PasskeyOnly` is set
 - `passkey.New(svc, store, passkey.Config{RPID, RPName, Origins})`, `password.New(svc, store, password.Config{Mailer, NewUser})`

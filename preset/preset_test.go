@@ -114,7 +114,7 @@ func TestPresetsStateTheirLevelHonestly(t *testing.T) {
 		}
 		// The expansion works: the service and the password package
 		// accept it.
-		svc, err := auth.New(memstore.New(), p.ServiceOptions(auth.WithLimiter(allow{}))...)
+		svc, err := auth.New(memstore.New(), p.ServiceOptions(auth.WithLimiter(allow{}), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))...)
 		if err != nil {
 			t.Fatalf("%s: auth.New: %v", name, err)
 		}
@@ -164,7 +164,7 @@ func TestStrictHoldsFullSessionsUntilRecovery(t *testing.T) {
 	for _, name := range []preset.Name{preset.Strict, preset.PasskeyOnly} {
 		p := preset.MustGet(name)
 		store := memstore.New()
-		svc, err := auth.New(store, p.ServiceOptions()...)
+		svc, err := auth.New(store, p.ServiceOptions(auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))...)
 		if err != nil {
 			t.Fatal(err)
 		}

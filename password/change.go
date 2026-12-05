@@ -149,7 +149,7 @@ func (p *Passwords) Forgot(ctx context.Context, address string, o ForgotOptions)
 	if err != nil {
 		return nil //nolint:nilerr // a malformed address gets the same answer as every other.
 	}
-	if terr := p.rt.AllowTarget(ctx, ActionForgot, targetKey(key, nil)); terr != nil {
+	if terr := p.rt.AllowTarget(ctx, ActionForgot, p.targetKey(key, nil)); terr != nil {
 		return terr
 	}
 	rec, pw, err := p.store.PasswordByEmail(ctx, key)
@@ -184,7 +184,7 @@ func (p *Passwords) sendReset(ctx context.Context, rec auth.EmailRecord, version
 		return err
 	}
 	p.send(ctx, c.message(MessageReset, rec.Address, rec.User))
-	p.record(ctx, p.event(ctx, auth.EventPasswordResetRequested, rec.User, auth.EmailLabel(rec.Key)))
+	p.record(ctx, p.event(ctx, auth.EventPasswordResetRequested, rec.User, p.svc.EmailLabel(rec.Key)))
 	return nil
 }
 
@@ -349,7 +349,7 @@ func (p *Passwords) ChangeEmail(ctx context.Context, who auth.Principal, address
 	if err != nil {
 		return err
 	}
-	if terr := p.rt.AllowTarget(ctx, ActionChangeEmail, targetKey(key, nil)); terr != nil {
+	if terr := p.rt.AllowTarget(ctx, ActionChangeEmail, p.targetKey(key, nil)); terr != nil {
 		return terr
 	}
 	old, err := p.store.EmailByUser(ctx, who.User)
@@ -360,7 +360,7 @@ func (p *Passwords) ChangeEmail(ctx context.Context, who auth.Principal, address
 	if oerr := p.offer(ctx, who, KindChangeEmail, MessageConfirmChange, data); oerr != nil {
 		return oerr
 	}
-	ev := p.event(ctx, auth.EventEmailChangeRequested, who.User, auth.EmailLabel(key))
+	ev := p.event(ctx, auth.EventEmailChangeRequested, who.User, p.svc.EmailLabel(key))
 	ev.Session = who.Session
 	p.record(ctx, ev)
 	if old.Verified() {
@@ -424,7 +424,7 @@ func (p *Passwords) Add(ctx context.Context, who auth.Principal, in AddInput) (A
 	if err != nil {
 		return Added{}, err
 	}
-	if terr := p.rt.AllowTarget(ctx, ActionAdd, targetKey(key, nil)); terr != nil {
+	if terr := p.rt.AllowTarget(ctx, ActionAdd, p.targetKey(key, nil)); terr != nil {
 		return Added{}, terr
 	}
 	if berr := p.checkBreached(ctx, n); berr != nil {

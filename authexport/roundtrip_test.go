@@ -45,7 +45,7 @@ type world struct {
 func newWorld(t *testing.T, st Store, c *clock, keys totp.Keyring) *world {
 	t.Helper()
 	w := &world{st: st, clock: c, keys: keys}
-	svc, err := auth.New(st, auth.WithClock(c.Now), auth.WithLimiter(allowAll{}))
+	svc, err := auth.New(st, auth.WithClock(c.Now), auth.WithLimiter(allowAll{}), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))
 	if err != nil {
 		t.Fatal(err)
 	}
