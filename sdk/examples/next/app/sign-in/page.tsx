@@ -2,18 +2,13 @@
 
 import { createAuthClient, type Outcome } from '@tensile-tools/auth-client'
 import { useState } from 'react'
-
-function next(): string {
-  const n = new URLSearchParams(location.search).get('next') ?? '/'
-  // Only same-site paths, never //host or a full URL.
-  return n.startsWith('/') && !n.startsWith('//') ? n : '/'
-}
+import { nextPath } from '../next-path'
 
 export default function SignIn() {
   const [name, setName] = useState('')
   const [message, setMessage] = useState('')
   const done = (r: Outcome) => {
-    if (r.outcome === 'ok') location.href = next()
+    if (r.outcome === 'ok') location.href = nextPath(location.search)
     else setMessage(r.outcome === 'problem' ? `${r.problem.title}. ${r.problem.fix ?? ''}` : r.outcome)
   }
   return (
