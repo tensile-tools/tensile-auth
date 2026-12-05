@@ -366,7 +366,7 @@ func (s *Service) undoEmail(ctx context.Context, by Principal, at time.Time, res
 	case r.CreatedAt.Before(at):
 		return nil
 	}
-	ev := Event{Client: ClientFrom(ctx), Actor: ActorFrom(ctx), Kind: EventEmailRemoved, At: now, User: by.User, Session: by.Session, Factor: EmailLabel(r.Key)}
+	ev := Event{Client: ClientFrom(ctx), Actor: ActorFrom(ctx), Kind: EventEmailRemoved, At: now, User: by.User, Session: by.Session, Factor: s.EmailLabel(r.Key)}
 	if err := es.DeleteEmail(ctx, by.User, ev); err != nil && !errors.Is(err, ErrNotFound) {
 		return fmt.Errorf("auth: removing an address: %w", err)
 	}

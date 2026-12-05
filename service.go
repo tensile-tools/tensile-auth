@@ -53,6 +53,9 @@ type Service struct {
 	// for each notification that runs.
 	notify    ApprovalNotifier
 	notifying chan struct{}
+	// auditKey is what WithAuditKey set, and auditKeySet whether it ran.
+	auditKey    []byte
+	auditKeySet bool
 }
 
 // Option configures a [Service].
@@ -116,6 +119,9 @@ func New(store Store, opts ...Option) (*Service, error) {
 		return nil, err
 	}
 	if err := validApprovalURL(s.approvalURL); err != nil {
+		return nil, err
+	}
+	if err := s.checkAuditKey(); err != nil {
 		return nil, err
 	}
 	s.notifying = make(chan struct{}, MaxApprovalNotifications)

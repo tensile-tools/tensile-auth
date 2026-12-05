@@ -160,7 +160,10 @@ func (d *deps) openKeys(ctx context.Context, cfg *Config, db *database, log *slo
 			return perr
 		}
 	} else if s, serr := db.schemas(ctx); serr != nil || s.serverHave == 0 {
-		return serr // no keys table yet: serve creates it
+		if serr != nil {
+			return serr
+		}
+		return d.useCheckAuditKey(nil) // no keys table yet: serve creates it
 	}
 	ks, err := db.loadKeys(ctx, master)
 	if err != nil {
@@ -168,10 +171,26 @@ func (d *deps) openKeys(ctx context.Context, cfg *Config, db *database, log *slo
 	}
 	d.keys = ks
 	if !serving {
-		return nil
+		return d.useCheckAuditKey(ks.auditKey())
 	}
 	d.totpKeys = ks.totpKeyring(now)
+	d.auditKey = ks.auditKey()
 	d.background = append(d.background, resealEvery(db, ks, d.totpKeys, resealInterval, log))
+	return nil
+}
+
+// useCheckAuditKey sets the audit key for check, which reads and writes
+// no events: the stored key, or a key that lives as long as the process
+// when serve hasn't generated one yet.
+func (d *deps) useCheckAuditKey(stored []byte) error {
+	if stored != nil {
+		d.auditKey = stored
+		return nil
+	}
+	d.auditKey = make([]byte, seal.KeySize)
+	if _, err := rand.Read(d.auditKey); err != nil {
+		return fmt.Errorf("generating a temporary audit key: %w", err)
+	}
 	return nil
 }
 
@@ -220,12 +239,15 @@ func (d *deps) openLimits(ctx context.Context, backend string, db *database) err
 	return nil
 }
 
-// devDeps keeps everything in this process: memory, a TOTP key that lives
-// as long as the process, and mail written to stderr.
+// devDeps keeps everything in this process: memory, TOTP and audit keys
+// that live as long as the process, and mail written to stderr.
 func devDeps(cfg *Config, e Env) (*deps, func(), error) {
-	key, secret := make([]byte, seal.KeySize), make([]byte, seal.KeySize)
+	key, secret, audit := make([]byte, seal.KeySize), make([]byte, seal.KeySize), make([]byte, seal.KeySize)
 	if _, err := rand.Read(key); err != nil {
 		return nil, nil, fmt.Errorf("generating the dev TOTP key: %w", err)
+	}
+	if _, err := rand.Read(audit); err != nil {
+		return nil, nil, fmt.Errorf("generating the dev audit key: %w", err)
 	}
 	if _, err := rand.Read(secret); err != nil {
 		return nil, nil, fmt.Errorf("generating the dev webhook secret: %w", err)
@@ -234,6 +256,7 @@ func devDeps(cfg *Config, e Env) (*deps, func(), error) {
 	d := &deps{
 		store: store, factors: store, limits: ratelimit.NewMemory(),
 		totpKeys: seal.Keyring{Primary: "dev", Keys: map[string][]byte{"dev": key}},
+		auditKey: audit,
 		mailer:   password.DevMailer(e.Stderr),
 	}
 	if cfg.Passwords.MailerURL != "" {

@@ -210,7 +210,7 @@ func (p *Passwords) forms(password string) (normalized, typed string) {
 }
 
 func (p *Passwords) confirmVerify(ctx context.Context, c *emailcode.Code, d *codeData) (Confirmation, error) {
-	ev := p.event(ctx, auth.EventEmailVerified, c.User, auth.EmailLabel(d.Key))
+	ev := p.event(ctx, auth.EventEmailVerified, c.User, p.svc.EmailLabel(d.Key))
 	switch err := p.store.VerifyEmail(ctx, c.User, d.Key, p.rt.Now(), ev); {
 	case errors.Is(err, auth.ErrNotFound):
 		return Confirmation{}, ErrCodeInvalid
@@ -238,7 +238,7 @@ func (p *Passwords) confirmSignUp(ctx context.Context, d *codeData) (Confirmatio
 		p.send(ctx, Message{Kind: MessageSignUpClosed, To: d.Address})
 		return Confirmation{}, ErrCodeInvalid
 	}
-	label := auth.EmailLabel(d.Key)
+	label := p.svc.EmailLabel(d.Key)
 	evs := []auth.Event{
 		p.event(ctx, auth.EventEmailAdded, u, label), p.event(ctx, auth.EventEmailVerified, u, label),
 		p.event(ctx, auth.EventPasswordSet, u, "password"),
@@ -256,7 +256,7 @@ func (p *Passwords) confirmAdd(ctx context.Context, c *emailcode.Code, d *codeDa
 	case !errors.Is(err, auth.ErrNotFound):
 		return Confirmation{}, fmt.Errorf("password: reading the password: %w", err)
 	}
-	label := auth.EmailLabel(d.Key)
+	label := p.svc.EmailLabel(d.Key)
 	evs := []auth.Event{
 		p.event(ctx, auth.EventEmailAdded, c.User, label), p.event(ctx, auth.EventEmailVerified, c.User, label),
 		p.event(ctx, auth.EventPasswordSet, c.User, "password"),
@@ -269,7 +269,7 @@ func (p *Passwords) confirmAdd(ctx context.Context, c *emailcode.Code, d *codeDa
 }
 
 func (p *Passwords) confirmChange(ctx context.Context, c *emailcode.Code, d *codeData, by Confirmer) (Confirmation, error) {
-	label := auth.EmailLabel(d.Key)
+	label := p.svc.EmailLabel(d.Key)
 	evs := []auth.Event{p.event(ctx, auth.EventEmailChanged, c.User, label), p.event(ctx, auth.EventEmailVerified, c.User, label)}
 	if humanOf(by.Principal, c.User) {
 		evs[0].Session = by.Principal.Session
@@ -290,7 +290,7 @@ func (p *Passwords) confirmChange(ctx context.Context, c *emailcode.Code, d *cod
 // is ErrCodeInvalid.
 func (p *Passwords) claim(ctx context.Context, u auth.UserID, d *codeData, first, replace bool, evs []auth.Event) error {
 	now := p.rt.Now()
-	released := p.event(ctx, auth.EventEmailReleased, "", auth.EmailLabel(d.Key))
+	released := p.event(ctx, auth.EventEmailReleased, "", p.svc.EmailLabel(d.Key))
 	err := p.store.ClaimEmail(ctx, auth.EmailClaim{
 		Record: auth.EmailRecord{Key: d.Key, Address: d.Address, User: u, CreatedAt: now, VerifiedAt: now},
 		Hash:   d.Hash, At: now, First: first, Replace: replace, Events: evs, Released: released,

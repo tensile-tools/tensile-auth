@@ -785,6 +785,8 @@ The browser client gains a method for each route. It reads a code from the URL f
 
 ## Integration
 
+The service needs an audit key from `auth.WithAuditKey`: `New` refuses a service without one. Address labels in the audit log and per-address rate-limit keys are HMAC-SHA256 pseudonyms under that key, so neither names an address to anyone without it.
+
 ```go
 pw, err := password.New(svc, store, password.Config{
 	Mailer: password.MailerFunc(func(ctx context.Context, m password.Message) error {

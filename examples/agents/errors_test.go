@@ -56,7 +56,7 @@ func bareService(t *testing.T) (*auth.Service, *sqlitestore.Store) {
 		t.Fatal(err)
 	}
 	p := preset.MustGet(preset.Standard)
-	svc, err := auth.New(store, append(p.ServiceOptions(), auth.WithLimiter(lim))...)
+	svc, err := auth.New(store, append(p.ServiceOptions(), auth.WithLimiter(lim), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))...)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -25,7 +25,7 @@ func TestNewNeedsALimiter(t *testing.T) {
 
 func TestLengthBoundsCantBeWeakened(t *testing.T) {
 	t.Parallel()
-	svc, err := auth.New(memstore.New(), auth.WithLimiter(&limiter{}))
+	svc, err := auth.New(memstore.New(), auth.WithLimiter(&limiter{}), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func TestLengthBoundsCantBeWeakened(t *testing.T) {
 			t.Errorf("%s: %v", name, nerr)
 		}
 	}
-	dev, err := auth.New(memstore.New(), auth.WithLimiter(&limiter{}), auth.WithDevTools())
+	dev, err := auth.New(memstore.New(), auth.WithLimiter(&limiter{}), auth.WithDevTools(), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -443,5 +443,16 @@ func TestVerifyChecksTheSessionsUser(t *testing.T) {
 	}
 	if !limited {
 		t.Fatal("Verify didn't pass the limiter for the user")
+	}
+}
+
+func TestNewNeedsAnAuditKey(t *testing.T) {
+	t.Parallel()
+	svc, err := auth.New(memstore.New(), auth.WithLimiter(&limiter{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := password.New(svc, memstore.New(), password.Config{Mailer: &mailbox{}}); !errors.Is(err, password.ErrConfig) {
+		t.Fatalf("New without an audit key: err = %v, want ErrConfig", err)
 	}
 }

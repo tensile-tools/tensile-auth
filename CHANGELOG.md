@@ -4,6 +4,15 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). V
 
 ## Unreleased
 
+### Security
+
+- **Address labels in the audit log no longer reveal the address to anyone with a list of candidates.** A label was the first 8 bytes of a plain SHA-256 of the normalized address, so anyone with a copy of the audit log could hash candidate addresses and confirm who appears in it. Labels are now an HMAC-SHA256 under a secret audit key, truncated to 128 bits, and per-address rate-limit keys, which a backend such as Redis stores, use the same key. Events recorded before the change keep their old labels, and the hash chain stays valid.
+
+### Changed
+
+- **`password.New` requires an audit key.** Create the service with `auth.WithAuditKey(key)`, where `key` is at least 32 random bytes kept for the life of the audit log. `auth.EmailLabel` is replaced by `Service.EmailLabel`, and `Service.Pseudonym` and `Service.HasAuditKey` are added. A service without an audit key labels every address `email`.
+- **The server generates an audit key** on its first start, sealed under the master key as key kind `audit`. It doesn't rotate, because a new key gives every address a new label. A server that imports an export generates its own key, so labels from before and after the import differ.
+
 ## 0.3.0 - 2026-12-06
 
 Agents ask. People approve.

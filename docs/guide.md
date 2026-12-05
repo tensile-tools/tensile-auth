@@ -89,6 +89,8 @@ res, err := authhttp.SignIn(w, r, svc, proof, auth.StartOptions{Scopes: scopesFo
 
 ## Email and passwords
 
+The password package needs an audit key on the service: create it with `auth.WithAuditKey(key)`, where `key` is at least 32 random bytes from your secret store, for example from `openssl rand -hex 32`. The key turns each address into a label in the audit log and a rate-limit key, so neither reveals the address, even to someone who has the log and a list of candidate addresses. Keep the key for the life of the audit log: a new key gives every address a new label.
+
 ```go
 pw, err := password.New(svc, store, password.Config{
 	Mailer: password.MailerFunc(func(ctx context.Context, m password.Message) error {

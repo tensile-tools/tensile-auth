@@ -30,7 +30,14 @@ const (
 	kindOIDC       = "oidc"       // signs ID tokens, ES256
 	kindCheckpoint = "checkpoint" // signs audit checkpoints, Ed25519
 	kindWebhook    = "webhook"    // signs hooks and webhooks, HMAC-SHA256
+	kindAudit      = "audit"      // keys address labels in the audit log, HMAC-SHA256; never rotates
 )
+
+// generated are the kinds the first start generates: every rotatable kind
+// and the audit key. The audit key doesn't rotate, because a new key
+// gives every address a new label, and events from before and after the
+// change could no longer be linked.
+var generated = append(slices.Clone(rotatable), kindAudit)
 
 // rotatable are the kinds keys rotate accepts, in the order status shows
 // them.
@@ -233,7 +240,7 @@ func checkMaster(keys []storedKey, ring seal.Keyring) (found bool, err error) {
 // newKeyMaterial generates the secret of a key of kind.
 func newKeyMaterial(kind string) ([]byte, error) {
 	switch kind {
-	case kindTOTP, kindWebhook:
+	case kindTOTP, kindWebhook, kindAudit:
 		b := make([]byte, seal.KeySize)
 		_, err := rand.Read(b)
 		return b, err
@@ -295,7 +302,7 @@ func (db *database) prepareKeys(ctx context.Context, master []byte, now time.Tim
 				return err
 			}
 		}
-		for _, kind := range rotatable {
+		for _, kind := range generated {
 			if slices.ContainsFunc(keys, func(k storedKey) bool { return k.kind == kind }) {
 				continue
 			}
@@ -581,4 +588,15 @@ func (ks *keySet) webhookSecrets(now time.Time) [][]byte {
 		out = append(out, ks.open[live[i].id])
 	}
 	return out
+}
+
+// auditKey returns the key from auth.WithAuditKey, or nil before the
+// first start generated it.
+func (ks *keySet) auditKey() []byte {
+	for i := range ks.keys {
+		if k := &ks.keys[i]; k.kind == kindAudit {
+			return ks.open[k.id]
+		}
+	}
+	return nil
 }

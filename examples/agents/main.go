@@ -151,6 +151,13 @@ func (a *App) open(ctx context.Context, data *os.Root, origin string, opts []aut
 		return nil, err
 	}
 	keys := totp.Keyring{Primary: "k1", Keys: map[string][]byte{"k1": totpKey}}
+	// The audit key keys the address labels in the audit log. Keep it for
+	// the life of the log: a new key gives every address a new label.
+	auditKey, err := loadOrCreateKey(data, "audit.key", func() ([]byte, error) { return randomBytes(32), nil })
+	if err != nil {
+		return nil, err
+	}
+	opts = append([]auth.Option{auth.WithAuditKey(auditKey)}, opts...)
 	st, err := newAuth(ctx, db, a.mail, origin, filepath.Join(data.Name(), "auth.db"), keys, a.log, opts...)
 	if err != nil {
 		return nil, err

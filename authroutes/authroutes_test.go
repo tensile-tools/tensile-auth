@@ -119,7 +119,7 @@ func newAppWith(t *testing.T, p *preset.Preset) *app {
 	t.Helper()
 	c := &clock{now: time.Now().UTC().Truncate(time.Minute)}
 	store := memstore.New()
-	opts := []auth.Option{auth.WithClock(c.Now), auth.WithLimiter(allowAll{}), auth.WithRecoveryHold(0)}
+	opts := []auth.Option{auth.WithClock(c.Now), auth.WithLimiter(allowAll{}), auth.WithRecoveryHold(0), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize))}
 	if p != nil {
 		opts = p.ServiceOptions(opts...)
 	}
@@ -397,7 +397,7 @@ func TestDeviceBoundIsOptIn(t *testing.T) {
 
 func TestPasswordsAreOnUnlessPasskeyOnly(t *testing.T) {
 	t.Parallel()
-	svc, err := auth.New(memstore.New(), auth.WithLimiter(allowAll{}))
+	svc, err := auth.New(memstore.New(), auth.WithLimiter(allowAll{}), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -692,7 +692,7 @@ func sessionCookie(t *testing.T, a *app) string {
 
 func TestMountChecksThePreset(t *testing.T) {
 	t.Parallel()
-	svc, err := auth.New(memstore.New(), auth.WithLimiter(allowAll{}))
+	svc, err := auth.New(memstore.New(), auth.WithLimiter(allowAll{}), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))
 	if err != nil {
 		t.Fatal(err)
 	}

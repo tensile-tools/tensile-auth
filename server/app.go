@@ -50,6 +50,10 @@ type deps struct {
 	// totpKeys seals TOTP secrets. Without a primary key, TOTP isn't
 	// mounted.
 	totpKeys seal.Keyring
+	// auditKey keys the address labels in the audit log; see
+	// auth.WithAuditKey. It is the stored audit key, or a key that lives
+	// as long as the process in dev.
+	auditKey []byte
 	mailer   password.Mailer
 
 	// db is the database; nil in dev.
@@ -110,6 +114,9 @@ func build(cfg *Config, m mode, d *deps, log *slog.Logger) (*app, error) {
 	}
 	if d.events != nil {
 		opts = append(opts, auth.WithObserver(d.events.observe))
+	}
+	if d.auditKey != nil {
+		opts = append(opts, auth.WithAuditKey(d.auditKey))
 	}
 	opts = append(opts, d.svcOptions...)
 	svc, err := auth.New(d.store, opts...)

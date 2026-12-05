@@ -1,7 +1,7 @@
 // Package preset gives a complete, explicit configuration in one line.
 //
 //	p := preset.MustGet(preset.Standard) // "standard@1"
-//	svc, err := auth.New(store, p.ServiceOptions(auth.WithLimiter(limiter))...)
+//	svc, err := auth.New(store, p.ServiceOptions(auth.WithLimiter(limiter), auth.WithAuditKey(auditKey))...)
 //	cfg, err := p.PasswordConfig(password.Config{Mailer: mailer, NewUser: newUser})
 //	pw, err := password.New(svc, store, cfg)
 //

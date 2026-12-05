@@ -73,11 +73,11 @@ func verified(r auth.EmailRecord) auth.EmailRecord {
 }
 
 func added(r *auth.EmailRecord) auth.Event {
-	return auth.Event{Kind: auth.EventEmailAdded, At: r.CreatedAt, User: r.User, Factor: auth.EmailLabel(r.Key)}
+	return auth.Event{Kind: auth.EventEmailAdded, At: r.CreatedAt, User: r.User, Factor: emailLabel(r.Key)}
 }
 
 func released(r *auth.EmailRecord) auth.Event {
-	return auth.Event{Kind: auth.EventEmailReleased, At: r.CreatedAt, Factor: auth.EmailLabel(r.Key)}
+	return auth.Event{Kind: auth.EventEmailReleased, At: r.CreatedAt, Factor: emailLabel(r.Key)}
 }
 
 // claim gives r to its user with hash as the password, or none.
@@ -239,7 +239,7 @@ func testVerifiedClaimEvicts(t *testing.T, s EmailStore) {
 	}
 	evs := allEvents(t, s)
 	if len(evs) != 3 || evs[1].Kind != auth.EventEmailReleased || evs[1].User != "squatter" ||
-		evs[1].Factor != auth.EmailLabel(holder.Key) || evs[2].Kind != auth.EventEmailAdded || evs[2].User != "owner" {
+		evs[1].Factor != emailLabel(holder.Key) || evs[2].Kind != auth.EventEmailAdded || evs[2].User != "owner" {
 		t.Fatalf("events = %+v, want email_added, email_released for the squatter, email_added", evs)
 	}
 	// A verified holder is never evicted.
@@ -372,7 +372,7 @@ func testVerifyEmailIsMonotonic(t *testing.T, s EmailStore) {
 	ctx := t.Context()
 	r := newEmail("u1")
 	mustClaim(t, s, claim(r, ""))
-	ev := auth.Event{Kind: auth.EventEmailVerified, At: base, User: "u1", Factor: auth.EmailLabel(r.Key)}
+	ev := auth.Event{Kind: auth.EventEmailVerified, At: base, User: "u1", Factor: emailLabel(r.Key)}
 	at := base.Add(time.Hour)
 	if err := s.VerifyEmail(ctx, "u2", r.Key, at, ev); !errors.Is(err, auth.ErrNotFound) {
 		t.Fatalf("VerifyEmail by another user: err = %v, want ErrNotFound", err)
@@ -531,7 +531,7 @@ func testEmailEvents(t *testing.T, s EmailStore) {
 	mustClaim(t, s, claim(squat, "x"))
 	r := verified(squat)
 	r.User = "u1"
-	label := auth.EmailLabel(r.Key)
+	label := emailLabel(r.Key)
 	want := []auth.Event{}
 	c := auth.EmailClaim{
 		Record: r, Hash: "h1", At: base,
@@ -561,9 +561,9 @@ func testEmailEvents(t *testing.T, s EmailStore) {
 		want = append(want, st.ev)
 	}
 	unv := newEmail("u2")
-	mustClaim(t, s, auth.EmailClaim{Record: unv, Events: []auth.Event{full(auth.EventEmailAdded, "u2", auth.EmailLabel(unv.Key), 5)}})
-	want = append(want, full(auth.EventEmailAdded, "u2", auth.EmailLabel(unv.Key), 5))
-	vev := full(auth.EventEmailVerified, "u2", auth.EmailLabel(unv.Key), 6)
+	mustClaim(t, s, auth.EmailClaim{Record: unv, Events: []auth.Event{full(auth.EventEmailAdded, "u2", emailLabel(unv.Key), 5)}})
+	want = append(want, full(auth.EventEmailAdded, "u2", emailLabel(unv.Key), 5))
+	vev := full(auth.EventEmailVerified, "u2", emailLabel(unv.Key), 6)
 	if err := s.VerifyEmail(ctx, "u2", unv.Key, base, vev); err != nil {
 		t.Fatal(err)
 	}
@@ -626,3 +626,7 @@ func testDeleteUserFactorsDeletesEmails(t *testing.T, s EmailStore) {
 		t.Fatalf("events after erasure = %d, want 3: erasure keeps them", n)
 	}
 }
+
+// emailLabel stands in for auth.Service.EmailLabel. A store treats the
+// label as an opaque string, so any value that differs per address works.
+func emailLabel(key string) string { return "email:test:" + key }
