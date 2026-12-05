@@ -297,3 +297,20 @@ jobs:
           check-latest: true
       - run: go version
       - run: go tool -modfile=tools/go.mod govulncheck ./...
+
+  # The one check that the main branch ruleset requires. Jobs that the
+  # path filter skips count as passed; any failed or cancelled job fails it.
+  ci-ok:
+    if: always()
+    needs: [changes, lint, test, test-pg, test-redis, fuzz, api, client, sdk, vuln]
+    timeout-minutes: 2
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if a required job failed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) exit 1 ;;
+          esac
