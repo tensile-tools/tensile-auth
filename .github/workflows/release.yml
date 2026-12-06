@@ -9,6 +9,10 @@ name: release
 # @tensile-tools/auth-client and @tensile-tools/auth at the tag's version,
 # then calls github-release.yml to create the signed GitHub Release.
 #
+# The image and npm jobs first check that the conformance and fuzz
+# workflows passed on the tagged commit, so approving them before those
+# runs finish publishes nothing. Re-run the failed jobs once they pass.
+#
 # The image is signed keylessly with the workflow's GitHub OIDC
 # identity, and the signature is recorded in Sigstore's public Rekor
 # log. No signing key or secret exists; docs/server.md gives the cosign
@@ -64,9 +68,21 @@ jobs:
     # build, so it holds no OIDC token; the sign job signs.
     environment: release
     permissions:
+      actions: read # reads the conformance and fuzz runs
       contents: read
       packages: write # pushes the image to the organization's package
     steps:
+      - name: Check that conformance and fuzz passed on the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in conformance.yml fuzz.yml; do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?head_sha=$GITHUB_SHA&status=success&per_page=1" --jq .total_count)
+            if [ "$n" = 0 ]; then
+              echo "::error::$wf hasn't passed on $GITHUB_SHA. Wait for it to pass, then re-run the failed jobs."
+              exit 1
+            fi
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -233,9 +249,21 @@ jobs:
     # release gate before anything is published.
     environment: npm-release
     permissions:
+      actions: read # reads the conformance and fuzz runs
       contents: read
       id-token: write # npm trusted publishing and provenance
     steps:
+      - name: Check that conformance and fuzz passed on the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in conformance.yml fuzz.yml; do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?head_sha=$GITHUB_SHA&status=success&per_page=1" --jq .total_count)
+            if [ "$n" = 0 ]; then
+              echo "::error::$wf hasn't passed on $GITHUB_SHA. Wait for it to pass, then re-run the failed jobs."
+              exit 1
+            fi
+          done
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: npm-packages
@@ -262,7 +290,9 @@ jobs:
           dist_tag=latest
           case $version in *-*) dist_tag=next ;; esac
           for name in auth-client auth; do
-            tarball="npm/tensile-tools-$name-$version.tgz"
+            # The ./ keeps npm from reading npm/<file> as the GitHub
+            # repository npm/<file>, which is how it reads owner/name.
+            tarball="./npm/tensile-tools-$name-$version.tgz"
             if [ ! -s "$tarball" ]; then
               echo "::error::$tarball is missing from the npm-packages artifact."
               exit 1
