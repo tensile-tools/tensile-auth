@@ -78,8 +78,12 @@ A preset is a complete configuration in one line. Its name is versioned, so `sta
 
 ```go
 p := preset.MustGet(preset.Standard)
-svc, err := auth.New(store, p.ServiceOptions(auth.WithLimiter(limiter))...)
+// auditKey is at least 32 random bytes that you keep for the life of the
+// audit log, for example from a secret manager.
+svc, err := auth.New(store, p.ServiceOptions(auth.WithLimiter(limiter), auth.WithAuditKey(auditKey))...)
 ```
+
+A preset with passwords needs an audit key: `password.New` refuses to start without one.
 
 | Preset | For | Passwords | Second factor | ASVS 5.0 |
 |---|---|---|---|---|
