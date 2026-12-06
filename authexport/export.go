@@ -3,6 +3,7 @@ package authexport
 import (
 	"bufio"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -11,6 +12,7 @@ import (
 	"io"
 	"os"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
@@ -33,7 +35,8 @@ type Options struct {
 	// Recipients encrypt the file. At least one is required. Use a hybrid
 	// post-quantum recipient (age.HybridRecipient, age1pq1…) for
 	// automation, or one age.ScryptRecipient for a passphrase from
-	// [NewPassphrase]. A classic X25519 recipient is refused with
+	// [NewPassphrase]. A recipient that age doesn't label "postquantum",
+	// such as a classic X25519, SSH, or plugin key, is refused with
 	// [ErrClassicRecipient].
 	Recipients []age.Recipient
 	// TOTPKeys opens the stored TOTP secrets. It is required unless
@@ -88,8 +91,8 @@ func Export(ctx context.Context, st Store, out io.Writer, o Options) (Counts, er
 		return Counts{}, ErrNoRecipient
 	}
 	for _, r := range o.Recipients {
-		if _, ok := r.(*age.X25519Recipient); ok {
-			return Counts{}, ErrClassicRecipient
+		if err := checkPostQuantum(r); err != nil {
+			return Counts{}, err
 		}
 	}
 	if !o.SkipTOTP {
@@ -327,4 +330,33 @@ func CreateFile(path string) (*os.File, error) {
 		return nil, fmt.Errorf("authexport: creating %s: %w", path, err)
 	}
 	return f, nil
+}
+
+// checkPostQuantum refuses a recipient that age doesn't label
+// "postquantum". age labels hybrid ML-KEM-768 + X25519 recipients and
+// scrypt passphrases so; classic X25519, SSH, and most plugin
+// recipients carry no label, and a type that wraps another recipient
+// hides its labels. A scrypt recipient passes without a trial wrap,
+// which would cost a full scrypt run; any other recipient wraps a
+// throwaway file key, and only its labels are read.
+func checkPostQuantum(r age.Recipient) error {
+	if _, ok := r.(*age.ScryptRecipient); ok {
+		return nil
+	}
+	lr, ok := r.(age.RecipientWithLabels)
+	if !ok {
+		return ErrClassicRecipient
+	}
+	key := make([]byte, 16)
+	if _, err := rand.Read(key); err != nil {
+		return fmt.Errorf("authexport: checking a recipient: %w", err)
+	}
+	_, labels, err := lr.WrapWithLabels(key)
+	if err != nil {
+		return fmt.Errorf("authexport: checking a recipient: %w", err)
+	}
+	if !slices.Contains(labels, "postquantum") {
+		return ErrClassicRecipient
+	}
+	return nil
 }
