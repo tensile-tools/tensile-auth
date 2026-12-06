@@ -12,8 +12,8 @@ This page describes the gate that every release passes and the steps to cut one.
 Don't tag a release until every item holds for the commit that you tag:
 
 - [ ] **Every invariant is green in CI.** Every job in `.github/workflows/ci.yml` passes on the commit: `lint`, `test` (Go 1.26 and 1.27, with the race detector), `test-pg`, `test-redis`, `gh-e2e`, `api`, and `vuln`. Every invariant in [`ARCHITECTURE.md`](ARCHITECTURE.md#security-invariants-each-one-is-a-test) names tests that exist and run in one of those jobs.
-- [ ] **The OpenID conformance suite passes.** The `conformance` workflow in `.github/workflows/conformance.yml` passes on the commit. It doesn't run on pull requests, so start it by hand on `main` before you tag (see [Cut a release](#cut-a-release)); the `release` workflow runs it again and publishes nothing unless it passes.
-- [ ] **Every fuzz target is green.** A `fuzz` run with 5 minutes per target passed on the commit, which you start by hand on `main` before you tag (see [Cut a release](#cut-a-release)). The `release` workflow runs every target for 5 minutes again and publishes nothing unless they pass.
+- [ ] **The OpenID conformance suite passes.** The `conformance` workflow in `.github/workflows/conformance.yml` passes on the commit. It doesn't run on pull requests, so start it by hand on `main` before you tag (see [Prepare a release](#prepare-a-release)); the `release` workflow runs it again and publishes nothing unless it passes.
+- [ ] **Every fuzz target is green.** A `fuzz` run with 5 minutes per target passed on the commit, which you start by hand on `main` before you tag (see [Prepare a release](#prepare-a-release)). `just release-check` also runs every target for 30 seconds on your machine. The `release` workflow runs every target for 5 minutes again and publishes nothing unless they pass.
 - [ ] **`govulncheck` is clean.** The `vuln` job scans with the newest Go release.
 - [ ] **The ASVS self-assessment is up to date.** [`security/asvs-5.0.md`](security/asvs-5.0.md) covers every change since the previous release, its totals table matches its rows, and every "Not met" row says why.
 - [ ] **Every package had an adversarial security review, with its findings closed.** Each pull request that adds or changes a package gets a review that tries to break it, and its findings are closed before the pull request merges. A security fix gets its own `fix:` pull request that describes the vulnerability. Check that every pull request merged since the previous tag had one.
@@ -22,7 +22,7 @@ Don't tag a release until every item holds for the commit that you tag:
 
 The project has no external audit and no paid OpenID certification. The `conformance` workflow runs the OpenID conformance suite on every version tag instead; [`security/oidc-conformance.md`](security/oidc-conformance.md) records its results.
 
-## Cut a release
+## Prepare a release
 
 1. Open a pull request titled `docs: prepare vX.Y.Z` that updates the ASVS self-assessment, turns the `Unreleased` section of `CHANGELOG.md` into `## X.Y.Z - YYYY-MM-DD` with an empty `Unreleased` heading above it, and sets the npm packages to `X.Y.Z` as [The npm packages](#the-npm-packages) describes. The `release` workflow refuses a tag whose version differs from either `package.json`. Squash-merge it after CI passes.
 
@@ -33,22 +33,6 @@ The project has no external audit and no paid OpenID certification. The `conform
    git pull --ff-only
    ```
 
-1. Run the checks on your machine. `just test-pg` and `just test-redis` need Docker.
-
-   ```bash
-   just ci                # format, lint, tidy, tests with the race detector, govulncheck
-   just test-pg           # Postgres store, rate-limit, and replay cache tests
-   just test-redis        # Valkey rate-limit and replay cache tests
-   FUZZTIME=30s just fuzz # every fuzz target for 30 seconds
-   just api-check         # API changes since the latest release tag
-   ```
-
-   To check that the version number fits the API changes, pass it to `gorelease`. For example, for v0.3.1 after v0.3.0, run:
-
-   ```bash
-   go tool -modfile=tools/go.mod gorelease -base=v0.3.0 -version=v0.3.1
-   ```
-
 1. Run the OpenID conformance suite and every fuzz target for 5 minutes on this commit, and wait for both to pass. The conformance suite takes about 3 minutes, and the fuzz run about 25.
 
    ```bash
@@ -56,6 +40,39 @@ The project has no external audit and no paid OpenID certification. The `conform
    gh workflow run fuzz.yml --ref main -f fuzztime=5m
    gh run watch "$(gh run list --workflow conformance.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
    gh run watch "$(gh run list --workflow fuzz.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+   ```
+
+## Cut a release
+
+1. On the commit you will tag, run the release preflight. It needs Docker and about 2 GB of free disk, and takes about 25 minutes:
+
+   ```bash
+   just release-check vX.Y.Z
+   ```
+
+   It stops at the first problem. In order, it checks that:
+
+   - The tag doesn't exist yet, the worktree is clean, and the commit is on `origin/main`.
+   - Both `package.json` files, both lockfiles, the SDK's peer dependency on the client, and `sdkVersion` hold `X.Y.Z`, and `CHANGELOG.md` has a section for it.
+   - `just ci` passes (actionlint, zizmor, the format check, lint, the tidy check, the race tests, and `govulncheck`), and so does `just api-check`.
+   - `scripts/npm-pack.sh` packs both packages, and `scripts/npm-publish.sh --dry-run`, the script the `release` workflow runs, accepts them.
+   - The server image builds for your machine's platform and passes `scripts/smoke-server.sh`, as the `smoke` job does.
+   - Every fuzz target passes for 30 seconds, with the same retry rule as CI. Set `RELEASE_CHECK_FUZZTIME` to change the time.
+   - The OpenID conformance suite passes. To run it on your machine, set `SUITE_DIR` as [OpenID conformance](security/oidc-conformance.md) describes; its images need several more gigabytes of disk. Without `SUITE_DIR`, the check requires a successful `conformance` run on the commit instead, and says so.
+
+   It ends with a summary and the commands that tag the release. It deletes the image and the temporary files it makes, and leaves the base images it pulls and Docker's build cache.
+
+1. Run the store tests on your machine. Both need Docker.
+
+   ```bash
+   just test-pg    # Postgres store, rate-limit, and replay cache tests
+   just test-redis # Valkey rate-limit and replay cache tests
+   ```
+
+   To check that the version number fits the API changes, pass it to `gorelease`. For example, for v0.3.1 after v0.3.0, run:
+
+   ```bash
+   go tool -modfile=tools/go.mod gorelease -base=v0.3.0 -version=v0.3.1
    ```
 
 1. Confirm every item in the [release gate](#release-gate), including a green CI run on this commit of `main`.

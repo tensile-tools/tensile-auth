@@ -130,6 +130,14 @@ ci: actions-check fmt-check lint tidy-check test vuln
 hooks:
     git config core.hooksPath .githooks
 
+# Needs Docker and about 2 GB of free disk. Set SUITE_DIR to run the
+# OpenID conformance suite here; otherwise it requires a successful
+# conformance.yml run on the commit. See docs/RELEASING.md.
+#
+# Check a release before you tag it, for example `just release-check v0.4.1`
+release-check version:
+    scripts/release-check.sh {{version}}
+
 # Check API compatibility against the latest release tag. Before the first
 # tag there's nothing to compare, so it only reports that.
 api-check:
