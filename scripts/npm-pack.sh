@@ -12,17 +12,9 @@
 # tensile-tools-auth-VERSION.tgz. Publish the client first: the SDK names it as
 # a peer dependency.
 #
-# Publishing is a separate step that installs nothing and runs no
-# package scripts, so no dependency's code runs where the npm token or
-# the OIDC token is available:
-#
-#   npm publish OUTDIR/tensile-tools-auth-client-VERSION.tgz --access public --ignore-scripts
-#   npm publish OUTDIR/tensile-tools-auth-VERSION.tgz --access public --ignore-scripts
-#
-# The release workflow adds --provenance. By hand, outside CI, add
-# --provenance=false: both packages set provenance in publishConfig, and
-# npm can make provenance only in a supported CI system. A pre-release,
-# such as 0.4.0-rc.1, also needs --tag next. See docs/RELEASING.md.
+# Publishing is a separate step, scripts/npm-publish.sh, that installs
+# nothing and runs no package scripts, so no dependency's code runs where
+# the npm token or the OIDC token is available. See docs/RELEASING.md.
 #
 # Needs Node 22.18 or later and about 500 MB of free disk while the
 # SDK's dependencies are installed.

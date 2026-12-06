@@ -23,6 +23,7 @@ jobs:
       go: ${{ steps.files.outputs.go }}
       sdk: ${{ steps.files.outputs.sdk }}
       client: ${{ steps.files.outputs.client }}
+      release: ${{ steps.files.outputs.release }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -282,6 +283,30 @@ jobs:
       - run: just sdk-example
       - run: just sdk-e2e
 
+  release-dry-run:
+    # Packs the npm packages as the release workflow does, then runs
+    # scripts/npm-publish.sh with --dry-run on the tarballs, so a broken
+    # publish step shows up here and not after a tag. It holds no npm
+    # token and no OIDC token, and publishes nothing. A version that is
+    # already on npm is skipped.
+    needs: changes
+    if: needs.changes.outputs.release == 'true'
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Pack and publish with --dry-run
+        run: |
+          version=$(node -p "require('./sdk/package.json').version")
+          scripts/npm-pack.sh "$version" "$RUNNER_TEMP/npm"
+          scripts/npm-publish.sh "$RUNNER_TEMP/npm" "$version" --dry-run
+
   vuln:
     needs: changes
     if: needs.changes.outputs.go == 'true'
@@ -304,7 +329,7 @@ jobs:
   # path filter skips count as passed; any failed or cancelled job fails it.
   ci-ok:
     if: always()
-    needs: [changes, lint, test, test-pg, test-redis, fuzz, api, client, sdk, vuln]
+    needs: [changes, lint, test, test-pg, test-redis, fuzz, api, client, sdk, release-dry-run, vuln]
     timeout-minutes: 2
     runs-on: ubuntu-latest
     steps:

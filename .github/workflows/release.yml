@@ -203,11 +203,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Publishes the tarballs from npm-pack, the client first because the
-  # SDK names it as a peer dependency. It checks out nothing, installs
-  # nothing, and runs no package scripts, so no dependency's code runs
-  # next to the tokens. A version already on npm, for example one
-  # published by hand, is skipped.
+  # Publishes the tarballs from npm-pack with scripts/npm-publish.sh, the
+  # client first because the SDK names it as a peer dependency. It checks
+  # out only that script, installs nothing, and runs no package scripts,
+  # so no dependency's code runs next to the tokens. A version already on
+  # npm, for example one published by hand, is skipped.
   #
   # It signs in with npm trusted publishing (OIDC), which also attaches
   # provenance. On npmjs.com, each package's settings name the trusted
@@ -236,6 +236,13 @@ jobs:
       contents: read
       id-token: write # npm trusted publishing and provenance
     steps:
+      # Checks out scripts/npm-publish.sh alone: no package code, so
+      # nothing from a dependency runs next to the tokens.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/npm-publish.sh
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: npm-packages
@@ -257,22 +264,7 @@ jobs:
           # Fallback only; empty once trusted publishing is set up.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ github.ref_name }}
-        run: |
-          version=${VERSION#v}
-          dist_tag=latest
-          case $version in *-*) dist_tag=next ;; esac
-          for name in auth-client auth; do
-            tarball="npm/tensile-tools-$name-$version.tgz"
-            if [ ! -s "$tarball" ]; then
-              echo "::error::$tarball is missing from the npm-packages artifact."
-              exit 1
-            fi
-            if npm view "@tensile-tools/$name@$version" version >/dev/null 2>&1; then
-              echo "@tensile-tools/$name@$version is already on npm; skipping it."
-              continue
-            fi
-            npm publish "$tarball" --access public --provenance --ignore-scripts --tag "$dist_tag"
-          done
+        run: scripts/npm-publish.sh npm "$VERSION"
 
   # Creates the signed GitHub Release once the image is signed and the
   # npm packages are on npm. See github-release.yml.
