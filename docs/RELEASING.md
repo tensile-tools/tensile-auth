@@ -104,7 +104,9 @@ Do this once, before the first release. You need admin rights on the repository.
 The `release` workflow publishes them in two jobs:
 
 1. `npm-pack` runs `scripts/npm-pack.sh`, which checks each version against the tag, installs from the lockfile, runs the tests, builds, and packs. It holds no credentials.
-1. `npm-publish` runs in its own `npm-release` environment, so an OIDC token from the image job can't be exchanged for npm credentials. It downloads the two tarballs and publishes the client first, because the SDK names it as a peer dependency, with `--provenance` and `--ignore-scripts`. It installs nothing, so no dependency's code runs next to the tokens. It skips a version that is already on npm.
+1. `npm-publish` runs in its own `npm-release` environment, so an OIDC token from the image job can't be exchanged for npm credentials. It downloads the two tarballs, checks out `scripts/npm-publish.sh` alone, and runs it. The script publishes the client first, because the SDK names it as a peer dependency, with `--provenance` and `--ignore-scripts`, and gives a pre-release the dist-tag `next`. The job installs nothing, so no dependency's code runs next to the tokens. The script skips a version that is already on npm.
+
+The `release-dry-run` job in `ci.yml` runs both scripts on every change to `client/`, `sdk/`, `scripts/npm-*`, or the workflows: it packs the packages, then runs `scripts/npm-publish.sh` with `--dry-run`, which publishes nothing and needs no credentials.
 
 `npm-publish` signs in with npm trusted publishing. Until that is set up, it uses the `NPM_TOKEN` secret of the `npm-release` environment.
 
@@ -125,7 +127,7 @@ npm adds a trusted publisher only to a package that exists, so do this after the
 1. Delete the `NPM_TOKEN` secret, if you created one, and revoke the token on npmjs.com:
 
    ```bash
-   gh secret delete NPM_TOKEN --env release --repo tensile-tools/tensile-auth
+   gh secret delete NPM_TOKEN --env npm-release --repo tensile-tools/tensile-auth
    ```
 
 ### Publish to npm by hand
@@ -153,11 +155,10 @@ Use this for the first version, and whenever the workflow can't run. You need No
    scripts/npm-pack.sh v0.3.0 /tmp/tensile-npm
    ```
 
-1. Publish the client, then the SDK. `--ignore-scripts` keeps package scripts from running while you're signed in. `--provenance=false` is required outside CI, because both packages ask for provenance in `publishConfig` and npm can make it only in a supported CI system. For a pre-release, add `--tag next`.
+1. Publish the client, then the SDK, with `scripts/npm-publish.sh`. It passes `--ignore-scripts`, so package scripts don't run while you're signed in, and gives a pre-release the dist-tag `next`. `NPM_PROVENANCE=false` is required outside CI, because both packages ask for provenance in `publishConfig` and npm can make it only in a supported CI system. To see what it would publish first, add `--dry-run`.
 
    ```bash
-   npm publish /tmp/tensile-npm/tensile-tools-auth-client-0.3.0.tgz --access public --ignore-scripts --provenance=false
-   npm publish /tmp/tensile-npm/tensile-tools-auth-0.3.0.tgz --access public --ignore-scripts --provenance=false
+   NPM_PROVENANCE=false scripts/npm-publish.sh /tmp/tensile-npm v0.3.0
    ```
 
 1. Check that both versions are on the registry, then delete the tarballs and return to `main`:
