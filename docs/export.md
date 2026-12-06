@@ -20,14 +20,14 @@ database and the master key.
 Run the command where the server runs, with the same configuration:
 
 ```sh
-tensile-auth-server export --recipient age1…
+tensile-auth-server export --recipient age1pq1…
 ```
 
 | Flag | What it does |
 |---|---|
 | `--out FILE` | Writes to `FILE`. The default is `tensile-auth-export-<UTC time>.jsonl.age` in the working directory. `-` writes to standard output, which must not be a terminal |
-| `--recipient KEY` | Encrypts to an [age](https://age-encryption.org/v1) public key. Repeat it for more recipients |
-| `--recipients-file FILE` | Reads age recipients from `FILE`, one for each line |
+| `--recipient KEY` | Encrypts to a post-quantum [age](https://age-encryption.org/v1) public key (`age1pq1…`, from `age-keygen` 1.4 or later). Repeat it for more recipients. A classic X25519 key (`age1…`) is refused |
+| `--recipients-file FILE` | Reads post-quantum age recipients from `FILE`, one for each line |
 | `--skip-totp` | Leaves TOTP factors out. Those people enroll again |
 
 Without a recipient, on a terminal, the command generates a 128-bit

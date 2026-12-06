@@ -30,9 +30,11 @@ type Store interface {
 
 // Options configures [Export].
 type Options struct {
-	// Recipients encrypt the file. At least one is required. Use an X25519
-	// or hybrid recipient for automation, or one age.ScryptRecipient for
-	// a passphrase from [NewPassphrase].
+	// Recipients encrypt the file. At least one is required. Use a hybrid
+	// post-quantum recipient (age.HybridRecipient, age1pq1…) for
+	// automation, or one age.ScryptRecipient for a passphrase from
+	// [NewPassphrase]. A classic X25519 recipient is refused with
+	// [ErrClassicRecipient].
 	Recipients []age.Recipient
 	// TOTPKeys opens the stored TOTP secrets. It is required unless
 	// SkipTOTP is set.
@@ -84,6 +86,11 @@ func source(s string) string {
 func Export(ctx context.Context, st Store, out io.Writer, o Options) (Counts, error) {
 	if len(o.Recipients) == 0 {
 		return Counts{}, ErrNoRecipient
+	}
+	for _, r := range o.Recipients {
+		if _, ok := r.(*age.X25519Recipient); ok {
+			return Counts{}, ErrClassicRecipient
+		}
 	}
 	if !o.SkipTOTP {
 		if err := o.TOTPKeys.Validate(); err != nil {

@@ -11,6 +11,7 @@ Update this page in the same change that adds or replaces an algorithm. The [OWA
 | Symmetric encryption, hashes, and MACs | AES-256-GCM, SHA-256, HMAC-SHA-256, HMAC-SHA-1 (TOTP), Argon2id | Safe: Grover's algorithm leaves about 128 bits of security |
 | Random tokens and codes | `crypto/rand`; tokens carry 120 to 256 bits, and short typed codes are limited to a few guesses; stored as SHA-256 or Argon2id | Safe: they're random values, not signatures |
 | Outbound TLS key exchange | `X25519MLKEM768` | Hybrid post-quantum when the peer supports it |
+| Export files | age with ML-KEM-768 + X25519 hybrid recipients (`age1pq1…`), or a scrypt passphrase | Hybrid post-quantum; classic X25519 recipients are refused |
 | Short-lived signatures | Passkeys, DPoP proofs, device-bound proofs, ID tokens, and MCP access tokens: ECDSA, EdDSA, and RSA | Classical; a forgery needs a quantum computer at the time of use |
 | Long-lived signatures | Audit checkpoints: Ed25519 | Classical; the first to move, as [Post-quantum migration](#post-quantum-migration) describes |
 
@@ -49,6 +50,7 @@ Update this page in the same change that adds or replaces an algorithm. The [OWA
 | Sign-up binding comparison | Constant-time comparison | None | `password.authorizeSignUp` |
 | Address labels in the audit log and per-address limiter keys | HMAC-SHA-256 of the normalized address, with a purpose and length-prefixed parts, truncated to 128 bits | The application's audit key from `auth.WithAuditKey`, at least 32 bytes; the server generates and seals its own (key kind `audit`), which never rotates | `Service.Pseudonym`, `Service.EmailLabel`, `password.targetKey` |
 | Breached-password lookup (not a storage hash) | SHA-1 of the password after NFC; only the first 5 hexadecimal characters leave the process | None | `password/pwned` |
+| Export files | age v1: ML-KEM-768 + X25519 hybrid recipient stanzas, or scrypt for a passphrase; ChaCha20-Poly1305 for the payload | Recipients' public keys, or a generated 128-bit passphrase | `authexport.Export`, `tensile-auth-server export` |
 | Server key ring | AES-256-GCM, as for TOTP secrets; a key-check value detects a wrong master key | The operator's 32-byte `master_key` seals every key the server stores | `server` (`masterRing`, `prepareKeys`) |
 | ID token signing (server) | ES256 (ECDSA P-256) | A server-generated key, rotatable | `server` (key kind `oidc`) |
 | Audit checkpoint key (server) | Ed25519 | A server-generated key, rotatable | `server` (key kind `checkpoint`) |

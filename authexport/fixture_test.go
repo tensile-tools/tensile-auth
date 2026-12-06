@@ -46,10 +46,10 @@ func keyring(t *testing.T, id string) totp.Keyring {
 	return totp.Keyring{Primary: id, Keys: map[string][]byte{id: key}}
 }
 
-// recipient returns an X25519 identity and its recipient.
-func recipient(t *testing.T) (*age.X25519Identity, age.Recipient) {
+// recipient returns a post-quantum hybrid identity and its recipient.
+func recipient(t *testing.T) (*age.HybridIdentity, age.Recipient) {
 	t.Helper()
-	id, err := age.GenerateX25519Identity()
+	id, err := age.GenerateHybridIdentity()
 	if err != nil {
 		t.Fatal(err)
 	}
