@@ -3,6 +3,7 @@ package authexport_test
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -14,9 +15,11 @@ import (
 	"time"
 
 	"filippo.io/age"
+	"filippo.io/age/agessh"
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"golang.org/x/crypto/bcrypt"
+	"golang.org/x/crypto/ssh"
 
 	auth "tensile.tools/auth"
 	"tensile.tools/auth/authexport"
@@ -172,22 +175,50 @@ func TestExportRefusesWithoutARecipient(t *testing.T) {
 	}
 }
 
-func TestExportRefusesAClassicRecipient(t *testing.T) {
+// wrapped hides a recipient's type and labels, as a caller's own
+// wrapper type would.
+type wrapped struct{ age.Recipient }
+
+func TestExportRefusesRecipientsThatArentPostQuantum(t *testing.T) {
 	t.Parallel()
 	keys := keyring(t, "a")
-	st := simpleStore(t, keys)
 	classic, err := age.GenerateX25519Identity() //nolint:staticcheck // SA1019: the test needs a classic key to refuse
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, pq := recipient(t)
-	var out bytes.Buffer
-	o := authexport.Options{Recipients: []age.Recipient{pq, classic.Recipient()}, TOTPKeys: keys}
-	if _, err := authexport.Export(t.Context(), st, &out, o); !errors.Is(err, authexport.ErrClassicRecipient) {
-		t.Fatalf("Export to a classic X25519 recipient: err = %v, want ErrClassicRecipient", err)
+	edPub, _, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if out.Len() != 0 {
-		t.Fatalf("a refused export wrote %d bytes", out.Len())
+	sshPub, err := ssh.NewPublicKey(edPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sshRecipient, err := agessh.NewEd25519Recipient(sshPub) //nolint:staticcheck // SA1019: the test needs a classic key to refuse
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, pq := recipient(t)
+	cases := map[string][]age.Recipient{
+		"classic X25519 alone":           {classic.Recipient()},
+		"classic X25519 beside a hybrid": {pq, classic.Recipient()},
+		"classic X25519 in a wrapper":    {wrapped{classic.Recipient()}},
+		"a hybrid in a wrapper":          {wrapped{pq}},
+		"SSH Ed25519":                    {sshRecipient},
+	}
+	for name, rs := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			st := simpleStore(t, keys)
+			var out bytes.Buffer
+			o := authexport.Options{Recipients: rs, TOTPKeys: keys}
+			if _, err := authexport.Export(t.Context(), st, &out, o); !errors.Is(err, authexport.ErrClassicRecipient) {
+				t.Fatalf("Export: err = %v, want ErrClassicRecipient", err)
+			}
+			if out.Len() != 0 {
+				t.Fatalf("a refused export wrote %d bytes", out.Len())
+			}
+		})
 	}
 }
 
