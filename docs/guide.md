@@ -455,7 +455,7 @@ const r = await auth.enter() // ok | no_passkey_or_cancelled | already_registere
 await auth.fetch('/repos/x/secrets', { method: 'PUT', body, stepUpFirst: true })
 ```
 
-See [`client/README.md`](../client/README.md). Methods that take options take an object, for example `confirmEmail({code})` and `resetPassword({password})`. In development, `auth.WithDevTools()` with `authhttp.DevTools` and the client's `mountDevTools` let you make a session stale or switch to recovery mode in one click.
+`me()` itself sends `session-lost` when it answers 401, so don't call `me()` from a `session-lost` listener; [`client/README.md`](../client/README.md) shows the pattern. Methods that take options take an object, for example `confirmEmail({code})` and `resetPassword({password})`. In development, `auth.WithDevTools()` with `authhttp.DevTools` and the client's `mountDevTools` let you make a session stale or switch to recovery mode in one click.
 
 ## 11. The elements
 

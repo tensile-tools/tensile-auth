@@ -33,6 +33,21 @@ switch (r.outcome) {
 - `fetch(path, init)` steps up when a response is a `step_up_required` or `stronger_factor_required` challenge that a passkey can meet, for the challenge's purpose if it has one, and retries once. It throws a `ProblemError` for any other refusal.
 - `syncPasskeys()` calls the WebAuthn Signal API, so iCloud Keychain, Google Password Manager, and 1Password stop offering removed passkeys. A rejected sign-in never signals a passkey as unknown, because a rejection can mean an expired ceremony as well as a removed passkey.
 - `onSessionChange(fn)` hears sign-in, sign-out, step-up, and a lost session from every tab through `BroadcastChannel`.
+- A 401 `unauthenticated` answer to `fetch`, or to an account call that goes through it, such as `me()`, `sessions()`, or `approvals()`, sends `session-lost` to every tab. So a listener that calls `me()` on every event loops while the person is signed out: `me()` answers 401, which sends `session-lost`, which calls `me()` again. Call `me()` only after `signed-in` and `stepped-up`, and treat `signed-out` and `session-lost` as signed out:
+
+  ```ts
+  let user: string | undefined
+  async function refresh() {
+    const r = await auth.me()
+    user = r.outcome === 'ok' ? r.data.user : undefined
+    render()
+  }
+  auth.onSessionChange(e => {
+    if (e.type === 'signed-out' || e.type === 'session-lost') { user = undefined; render() }
+    else void refresh() // signed-in or stepped-up
+  })
+  void refresh()
+  ```
 - `capabilities()` reports platform authenticators, phone sign-in, autofill, PRF, and immediate mediation.
 - `freshUntil` says until when the session passes step-up checks, from `authhttp.WithFreshHeader`, and `fetch(path, {stepUpFirst: true})` confirms first when it has passed.
 - `approvals()`, `approval(id)`, `approve(id)`, and `deny(id)` read and decide the approvals agents ask the person for; `approve` runs a passkey ceremony whose signature covers the exact action. `sessions()`, `revokeSession(id)`, and `signOutOthers()` manage the session tree; each session's `kind` is `device`, `agent`, `token`, `app`, or `other`, which [session kinds](../docs/guide.md#session-kinds) maps to the `/v1/` names. Signing out doesn't end an OAuth client's grant; see [OAuth grants](../docs/guide.md#oauth-grants). `activity({before})` reads the person's audit events and the chain state. `recoverySignIns()` and `undoRecovery(session)` back "That wasn't me". `totpStatus()` answers whether the authenticator app is on, locked, or not set up, and `removeTOTP()` removes it. `enrollTOTP()`, `confirmTOTP(code)`, `generateRecoveryCodes()`, and `confirmRecoveryCodes(code)` set up two-step codes. Each answers an `Outcome`, and steps up first when the server asks.
