@@ -4,6 +4,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). V
 
 ## Unreleased
 
+### Fixed
+
+- **The server accepts an MCP resource on localhost over http.** `[[oauth.resources]]` refused any `uri` that wasn't `https://`, though the OAuth provider and the MCP guide accept `http://` on a loopback host for development, so running an MCP server on a laptop needed local TLS. The server checks a resource with the provider's own rule.
+
 ## 0.4.1 - 2026-12-06
 
 The 0.4.0 library, published to npm, and a release workflow that publishes only after its gates pass.

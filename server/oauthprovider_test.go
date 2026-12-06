@@ -96,14 +96,28 @@ func TestOAuthConfigurationRefusals(t *testing.T) {
 		"clients while oauth is off": {"[[oauth.clients]]\nid = \"x\"\nname = \"x\"\ngrants = [\"device_code\"]\n", "oauth.enabled is false"},
 		"an http issuer":             {"[oauth]\nenabled = true\nissuer = \"http://auth.example.com\"\n", "oauth.issuer must be an https:// URL"},
 		"an http resource":           {"[oauth]\nenabled = true\n[[oauth.resources]]\nuri = \"http://mcp.example.com/mcp\"\nname = \"m\"\nscopes = [\"a\"]\n", "must be an absolute https:// URI"},
-		"an unknown grant":           {"[oauth]\nenabled = true\n[[oauth.clients]]\nid = \"x\"\nname = \"x\"\ngrants = [\"implicit\"]\n", "grant \"implicit\""},
-		"a short secret hash":        {"[oauth]\nenabled = true\n[[oauth.clients]]\nid = \"x\"\nname = \"x\"\ngrants = [\"device_code\"]\nsecret_sha256 = [\"abcd\"]\n", "isn't 64 hex digits"},
-		"an unknown client key":      {"[oauth]\nenabled = true\n[[oauth.clients]]\nid = \"x\"\nsecret = \"hunter2\"\n", "unknown key"},
+		"an http resource on a public host with a loopback name": {"[oauth]\nenabled = true\n[[oauth.resources]]\nuri = \"http://localhost.example.com/mcp\"\nname = \"m\"\nscopes = [\"a\"]\n", "must be an absolute https:// URI"},
+		"an unknown grant":      {"[oauth]\nenabled = true\n[[oauth.clients]]\nid = \"x\"\nname = \"x\"\ngrants = [\"implicit\"]\n", "grant \"implicit\""},
+		"a short secret hash":   {"[oauth]\nenabled = true\n[[oauth.clients]]\nid = \"x\"\nname = \"x\"\ngrants = [\"device_code\"]\nsecret_sha256 = [\"abcd\"]\n", "isn't 64 hex digits"},
+		"an unknown client key": {"[oauth]\nenabled = true\n[[oauth.clients]]\nid = \"x\"\nsecret = \"hunter2\"\n", "unknown key"},
 	} {
 		e := Env{Environ: serveEnv("sqlite:///tmp/x.db", "TENSILE_AUTH_CONFIG=/c.toml"), ReadFile: files{"/c.toml": tc.file}.read, Getuid: func() int { return 1 }}
 		_, err := loadConfig(e, nil, modeServe)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: %v, want %q", name, err, tc.want)
+		}
+	}
+}
+
+// A resource on a loopback host may use http, as the OAuth provider
+// allows, so an MCP server can run on a laptop without TLS.
+func TestOAuthLoopbackResource(t *testing.T) {
+	t.Parallel()
+	for _, uri := range []string{"http://localhost:3000/mcp", "http://127.0.0.1:3000/mcp", "http://[::1]:3000/mcp"} {
+		file := "[oauth]\nenabled = true\n[[oauth.resources]]\nuri = \"" + uri + "\"\nname = \"m\"\nscopes = [\"a\"]\n"
+		e := Env{Environ: serveEnv("sqlite:///tmp/x.db", "TENSILE_AUTH_CONFIG=/c.toml"), ReadFile: files{"/c.toml": file}.read, Getuid: func() int { return 1 }}
+		if _, err := loadConfig(e, nil, modeServe); err != nil && strings.Contains(err.Error(), "oauth resource") {
+			t.Errorf("%s: %v", uri, err)
 		}
 	}
 }

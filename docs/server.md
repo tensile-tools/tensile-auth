@@ -258,6 +258,7 @@ scopes = ["notes.read"]
 - **Clients and resources come only from the file.** They have no variables or flags.
 - **The file holds no client secret.** `secret_sha256` lists the hex SHA-256 of each valid secret: `printf %s "$SECRET" | sha256sum`. A client without one is public.
 - **Grants** are `authorization_code`, `refresh_token`, `device_code`, and `token_exchange`.
+- **A resource's `uri`** is the MCP server's canonical URI. It must use `https://`, except on a loopback host, such as `http://localhost:3000/mcp`, for development.
 - **The issuer** defaults to the first origin, and must use `https://` outside localhost. The provider signs with the server's OpenID Connect key, and serves the key set at `/login/oauth/keys`, with the next and previous keys during a rotation.
 - **The app serves two pages.** The consent page, at `oauth.interaction` (default: the first origin and `/oauth/consent`), calls `GET /auth/oauth/requests/{id}` and then `approve` or `deny`. The device page, at `oauth.device_page` (default: `/login/device`), calls `GET /auth/device/{code}` and then `approve` or `deny`. Both need a signed-in person.
 - **The app's proxy forwards** `/login/oauth/`, `/login/device/`, and `/.well-known/` besides `/auth/`.
