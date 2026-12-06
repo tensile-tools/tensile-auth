@@ -14,6 +14,7 @@ import (
 	auth "tensile.tools/auth"
 	"tensile.tools/auth/authhttp"
 	"tensile.tools/auth/dpop"
+	"tensile.tools/auth/internal/resourceuri"
 	"tensile.tools/auth/oauth"
 )
 
@@ -64,13 +65,14 @@ func checkOAuth(cfg *Config, m mode) []error {
 	return errs
 }
 
-// checkResources refuses a resource that isn't an absolute https URI.
+// checkResources refuses a resource that the OAuth provider refuses: one
+// that isn't an absolute https URI, or http on a loopback host for
+// development, without user info, a query, or a fragment.
 func checkResources(resources []OAuthResource) []error {
 	var errs []error
 	for _, r := range resources {
-		u, err := url.Parse(r.URI)
-		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-			errs = append(errs, fmt.Errorf("oauth resource %q must be an absolute https:// URI without a query or fragment", r.URI))
+		if _, err := resourceuri.Canonical(r.URI); err != nil {
+			errs = append(errs, fmt.Errorf("oauth resource %q must be an absolute https:// URI, or http:// on localhost, without a query or fragment", r.URI))
 		}
 	}
 	return errs
