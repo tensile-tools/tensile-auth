@@ -167,7 +167,8 @@ jobs:
   fuzz:
     # On a pull request, fuzzes only the targets that its changes can
     # affect, starting from the corpus that fuzz.yml saves each week.
-    # fuzz.yml runs every target on a schedule and on version tags.
+    # fuzz.yml runs every target each week, and release.yml runs it for
+    # each version tag.
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.go == 'true'
     # A change to the root package affects every fuzz target, about 25 at

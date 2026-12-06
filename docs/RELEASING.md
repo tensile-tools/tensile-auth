@@ -12,8 +12,8 @@ This page describes the gate that every release passes and the steps to cut one.
 Don't tag a release until every item holds for the commit that you tag:
 
 - [ ] **Every invariant is green in CI.** Every job in `.github/workflows/ci.yml` passes on the commit: `lint`, `test` (Go 1.26 and 1.27, with the race detector), `test-pg`, `test-redis`, `gh-e2e`, `api`, and `vuln`. Every invariant in [`ARCHITECTURE.md`](ARCHITECTURE.md#security-invariants-each-one-is-a-test) names tests that exist and run in one of those jobs.
-- [ ] **The OpenID conformance suite passes.** The `conformance` workflow in `.github/workflows/conformance.yml` passes on the commit. It doesn't run on pull requests, so start it by hand before you tag (see [Cut a release](#cut-a-release)); the tag push runs it again.
-- [ ] **Every fuzz target is green.** The `fuzz` workflow in `.github/workflows/fuzz.yml` runs every target for 5 minutes on the tag, and its latest weekly run on `main` passed. Before you tag, run `FUZZTIME=30s just fuzz` on your machine.
+- [ ] **The OpenID conformance suite passes.** The `conformance` workflow in `.github/workflows/conformance.yml` passes on the commit. It doesn't run on pull requests, so start it by hand on `main` before you tag (see [Cut a release](#cut-a-release)); the `release` workflow runs it again and publishes nothing unless it passes.
+- [ ] **Every fuzz target is green.** A `fuzz` run with 5 minutes per target passed on the commit, which you start by hand on `main` before you tag (see [Cut a release](#cut-a-release)). The `release` workflow runs every target for 5 minutes again and publishes nothing unless they pass.
 - [ ] **`govulncheck` is clean.** The `vuln` job scans with the newest Go release.
 - [ ] **The ASVS self-assessment is up to date.** [`security/asvs-5.0.md`](security/asvs-5.0.md) covers every change since the previous release, its totals table matches its rows, and every "Not met" row says why.
 - [ ] **Every package had an adversarial security review, with its findings closed.** Each pull request that adds or changes a package gets a review that tries to break it, and its findings are closed before the pull request merges. A security fix gets its own `fix:` pull request that describes the vulnerability. Check that every pull request merged since the previous tag had one.
@@ -49,11 +49,13 @@ The project has no external audit and no paid OpenID certification. The `conform
    go tool -modfile=tools/go.mod gorelease -base=v0.3.0 -version=v0.3.1
    ```
 
-1. Run the OpenID conformance suite on this commit, and wait for it to pass. It takes about 3 minutes.
+1. Run the OpenID conformance suite and every fuzz target for 5 minutes on this commit, and wait for both to pass. The conformance suite takes about 3 minutes, and the fuzz run about 25.
 
    ```bash
    gh workflow run conformance.yml --ref main
+   gh workflow run fuzz.yml --ref main -f fuzztime=5m
    gh run watch "$(gh run list --workflow conformance.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+   gh run watch "$(gh run list --workflow fuzz.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
    ```
 
 1. Confirm every item in the [release gate](#release-gate), including a green CI run on this commit of `main`.
@@ -70,7 +72,7 @@ The project has no external audit and no paid OpenID certification. The `conform
    git push origin vX.Y.Z
    ```
 
-1. Watch the `release` workflow, which the tag starts. It smoke-tests the server image and packs the npm packages, then waits for a reviewer of the `npm-release` environment: approve both jobs once the `conformance` and `fuzz` runs for the tag pass. It then builds `ghcr.io/tensile-tools/tensile-auth-server` for `linux/amd64` and `linux/arm64`, signs it, and pushes it with the tags `vX.Y.Z` and `X.Y`, and publishes `@tensile-tools/auth-client` and then `@tensile-tools/auth` at version `X.Y.Z`, and creates the signed GitHub Release. See [The server image](#the-server-image), [The npm packages](#the-npm-packages), and [The GitHub Release](#the-github-release).
+1. Watch the `release` workflow, which the tag starts. It runs the OpenID conformance suite, every fuzz target for 5 minutes, the image smoke test, and the npm packing as jobs, which takes about 25 minutes. Only when they pass do the `publish` job (environment `release`) and the `npm-publish` job (environment `npm-release`) wait for a reviewer, so approve each one when it asks; a failed gate job means nothing asks and nothing is published. After the image is pushed, the `sign` job asks for the `release` environment again. The workflow then builds `ghcr.io/tensile-tools/tensile-auth-server` for `linux/amd64` and `linux/arm64`, signs it, and pushes it with the tags `vX.Y.Z` and `X.Y`, and publishes `@tensile-tools/auth-client` and then `@tensile-tools/auth` at version `X.Y.Z`, and creates the signed GitHub Release. See [The server image](#the-server-image), [The npm packages](#the-npm-packages), and [The GitHub Release](#the-github-release).
 
 1. Check that `just api-check` compares against the tag. On your machine, `git describe --tags --abbrev=0 --match 'v*'` prints `vX.Y.Z`, and the `api` job of the next pull request reports changes relative to it.
 
@@ -79,7 +81,7 @@ The project has no external audit and no paid OpenID certification. The `conform
 The `release` workflow (`.github/workflows/release.yml`) publishes the server image on every version tag:
 
 1. The `smoke` job builds the image for `linux/amd64` and runs `scripts/smoke-server.sh` against `examples/server`.
-1. The `publish` job runs in the `release` environment. It refuses a tag that isn't on `main`, builds both architectures with an SPDX SBOM and SLSA provenance (`mode=max`) from BuildKit, and pushes them. It holds no OIDC token.
+1. The `publish` job runs in the `release` environment once `smoke`, `conformance`, and `fuzz` pass. It refuses a tag that isn't on `main`, builds both architectures with an SPDX SBOM and SLSA provenance (`mode=max`) from BuildKit, and pushes them. It holds no OIDC token.
 1. The `sign` job signs the index digest with cosign and verifies the signature. It is the only job with an OIDC token for the image, and it runs nothing but cosign: no checkout and no build.
 
 The image is a public package. The workflow signs it keylessly with its GitHub OIDC identity, so the signature names `.github/workflows/release.yml` at the tag and is recorded in Sigstore's public Rekor log. No signing key or secret exists. The workflow verifies the signature against that identity before it finishes, and [`server.md`](server.md#check-the-image-signature) gives users the same command.
@@ -104,7 +106,7 @@ Do this once, before the first release. You need admin rights on the repository.
 The `release` workflow publishes them in two jobs:
 
 1. `npm-pack` runs `scripts/npm-pack.sh`, which checks each version against the tag, installs from the lockfile, runs the tests, builds, and packs. It holds no credentials.
-1. `npm-publish` runs in its own `npm-release` environment, so an OIDC token from the image job can't be exchanged for npm credentials. It downloads the two tarballs, checks out `scripts/npm-publish.sh` alone, and runs it. The script publishes the client first, because the SDK names it as a peer dependency, with `--provenance` and `--ignore-scripts`, and gives a pre-release the dist-tag `next`. The job installs nothing, so no dependency's code runs next to the tokens. The script skips a version that is already on npm.
+1. `npm-publish` runs in its own `npm-release` environment once `npm-pack`, `conformance`, and `fuzz` pass, so an OIDC token from the image job can't be exchanged for npm credentials. It downloads the two tarballs, checks out `scripts/npm-publish.sh` alone, and runs it. The script publishes the client first, because the SDK names it as a peer dependency, with `--provenance` and `--ignore-scripts`, and gives a pre-release the dist-tag `next`. The job installs nothing, so no dependency's code runs next to the tokens. The script skips a version that is already on npm.
 
 The `release-dry-run` job in `ci.yml` runs both scripts on every change to `client/`, `sdk/`, `scripts/npm-*`, or the workflows: it packs the packages, then runs `scripts/npm-publish.sh` with `--dry-run`, which publishes nothing and needs no credentials.
 

@@ -9,6 +9,11 @@ name: release
 # @tensile-tools/auth-client and @tensile-tools/auth at the tag's version,
 # then calls github-release.yml to create the signed GitHub Release.
 #
+# It calls conformance.yml and fuzz.yml (every target for 5 minutes) as
+# jobs. The publish and npm-publish jobs need both, so the approvals for
+# the release and npm-release environments appear only after the
+# conformance suite and every fuzz target pass.
+#
 # The image is signed keylessly with the workflow's GitHub OIDC
 # identity, and the signature is recorded in Sigstore's public Rekor
 # log. No signing key or secret exists; docs/server.md gives the cosign
@@ -27,6 +32,20 @@ env:
   IMAGE: ghcr.io/tensile-tools/tensile-auth-server
 
 jobs:
+  conformance:
+    name: OpenID conformance
+    permissions:
+      contents: read
+    uses: ./.github/workflows/conformance.yml
+
+  fuzz:
+    name: Fuzz every target
+    permissions:
+      contents: read
+    uses: ./.github/workflows/fuzz.yml
+    with:
+      fuzztime: 5m
+
   # Builds the image for the runner's own platform from the tagged
   # commit and runs scripts/smoke-server.sh against examples/server,
   # before anything is pushed.
@@ -54,13 +73,14 @@ jobs:
 
   publish:
     name: Build and push the image
-    needs: smoke
+    needs: [smoke, conformance, fuzz]
     outputs:
       digest: ${{ steps.build.outputs.digest }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Give the environment required reviewers, so a person confirms the
-    # release gate before the image is pushed. This job runs the Docker
+    # release gate before the image is pushed. The approval appears only
+    # once smoke, conformance, and fuzz pass. This job runs the Docker
     # build, so it holds no OIDC token; the sign job signs.
     environment: release
     permissions:
@@ -226,11 +246,12 @@ jobs:
   # release) can't be exchanged for npm credentials.
   npm-publish:
     name: Publish the npm packages
-    needs: npm-pack
+    needs: [npm-pack, conformance, fuzz]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # A required reviewer of the npm-release environment confirms the
-    # release gate before anything is published.
+    # release gate before anything is published. The approval appears
+    # only once npm-pack, conformance, and fuzz pass.
     environment: npm-release
     permissions:
       contents: read
