@@ -3,6 +3,7 @@ package preset_test
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"os"
@@ -114,7 +115,7 @@ func TestPresetsStateTheirLevelHonestly(t *testing.T) {
 		}
 		// The expansion works: the service and the password package
 		// accept it.
-		svc, err := auth.New(memstore.New(), p.ServiceOptions(auth.WithLimiter(allow{}), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))...)
+		svc, err := auth.New(memstore.New(), p.ServiceOptions(auth.WithLimiter(allow{}), auth.WithAuditKey(testAuditKey()))...)
 		if err != nil {
 			t.Fatalf("%s: auth.New: %v", name, err)
 		}
@@ -164,7 +165,7 @@ func TestStrictHoldsFullSessionsUntilRecovery(t *testing.T) {
 	for _, name := range []preset.Name{preset.Strict, preset.PasskeyOnly} {
 		p := preset.MustGet(name)
 		store := memstore.New()
-		svc, err := auth.New(store, p.ServiceOptions(auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))...)
+		svc, err := auth.New(store, p.ServiceOptions(auth.WithAuditKey(testAuditKey()))...)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -228,4 +229,13 @@ func TestNudgesFollowThePreset(t *testing.T) {
 			t.Errorf("case %d, %s with %+v: offer %+v, want %+v", i, c.name, c.setup, got, c.want)
 		}
 	}
+}
+
+// testAuditKey returns a random audit key for a test service. auth.New
+// refuses a key whose bytes all have the same value, such as
+// make([]byte, auth.MinAuditKeySize).
+func testAuditKey() []byte {
+	key := make([]byte, auth.MinAuditKeySize)
+	_, _ = rand.Read(key) // crypto/rand.Read never returns an error.
+	return key
 }

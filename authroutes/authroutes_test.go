@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha1"
 	"encoding/base32"
 	"encoding/binary"
@@ -119,7 +120,7 @@ func newAppWith(t *testing.T, p *preset.Preset) *app {
 	t.Helper()
 	c := &clock{now: time.Now().UTC().Truncate(time.Minute)}
 	store := memstore.New()
-	opts := []auth.Option{auth.WithClock(c.Now), auth.WithLimiter(allowAll{}), auth.WithRecoveryHold(0), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize))}
+	opts := []auth.Option{auth.WithClock(c.Now), auth.WithLimiter(allowAll{}), auth.WithRecoveryHold(0), auth.WithAuditKey(testAuditKey())}
 	if p != nil {
 		opts = p.ServiceOptions(opts...)
 	}
@@ -397,7 +398,7 @@ func TestDeviceBoundIsOptIn(t *testing.T) {
 
 func TestPasswordsAreOnUnlessPasskeyOnly(t *testing.T) {
 	t.Parallel()
-	svc, err := auth.New(memstore.New(), auth.WithLimiter(allowAll{}), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))
+	svc, err := auth.New(memstore.New(), auth.WithLimiter(allowAll{}), auth.WithAuditKey(testAuditKey()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -692,7 +693,7 @@ func sessionCookie(t *testing.T, a *app) string {
 
 func TestMountChecksThePreset(t *testing.T) {
 	t.Parallel()
-	svc, err := auth.New(memstore.New(), auth.WithLimiter(allowAll{}), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))
+	svc, err := auth.New(memstore.New(), auth.WithLimiter(allowAll{}), auth.WithAuditKey(testAuditKey()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -732,4 +733,13 @@ func TestMountChecksThePreset(t *testing.T) {
 			t.Errorf("%s: Mount panicked: %v", name, p)
 		}
 	}
+}
+
+// testAuditKey returns a random audit key for a test service. auth.New
+// refuses a key whose bytes all have the same value, such as
+// make([]byte, auth.MinAuditKeySize).
+func testAuditKey() []byte {
+	key := make([]byte, auth.MinAuditKeySize)
+	_, _ = rand.Read(key) // crypto/rand.Read never returns an error.
+	return key
 }
