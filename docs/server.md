@@ -98,10 +98,10 @@ To check a configuration without serving, run `tensile-auth-server check`. It ru
 | `migrate` | `auto` | `auto`, `check`, or `off`; see [Upgrade](#upgrade) |
 | `shutdown_timeout` | `8s` | How long in-flight requests get after `SIGTERM` |
 | `passwords.enabled` | `true` | `false` serves passkeys only; set `preset` to `passkey-only@1` with it |
-| `passwords.mailer_url` | None | Required with passwords: an `smtp://` or `smtps://` URL, or an `https://` webhook to the app |
+| `passwords.mailer_url` | None | Required with passwords: an `smtp://` or `smtps://` URL, or an `https://` webhook to the app. `smtp://` requires STARTTLS outside loopback; see [Mail](#mail) |
 | `passwords.accept_bcrypt` | `false` | Verifies bcrypt hashes imported from another product, and replaces each with Argon2id at its first sign-in |
 | `cache.enabled` | `true` | On Postgres, caches token lookups and clears every replica's cache through `LISTEN/NOTIFY` |
-| `rate_limits.backend` | `postgres` on Postgres, `memory` on SQLite | `postgres`, `memory` for a single node, or a `redis://` or `rediss://` URL |
+| `rate_limits.backend` | `postgres` on Postgres, `memory` on SQLite | `postgres`, `memory` for a single node, or a `redis://` or `rediss://` URL. It sets where the counters live, not the limits; see [Rate limits](#rate-limits) |
 | `sessions.default_scopes` | Empty | The scopes of every session when no hook sets them |
 | `hooks.url` | None | The app's endpoint for the sign-up and session scopes hooks |
 | `webhooks.url` | None | The app's endpoint for events |
@@ -122,6 +122,54 @@ enabled = false
 [webhooks]
 url = "https://app.example.com/hooks/auth"
 ```
+
+### Mail
+
+With passwords on, the server sends the confirmation, reset, and notice emails through `passwords.mailer_url`, in one of these forms:
+
+- **`smtps://user:password@host`** connects with TLS from the first byte, on port 465 by default.
+- **`smtp://user:password@host`** connects on port 587 by default, and requires STARTTLS with a certificate valid for `host`. The server refuses to send through an SMTP server that doesn't offer STARTTLS, except on a loopback host: `localhost` or a loopback address, such as `127.0.0.1`.
+- **`https://`** posts each message to the app as a webhook signed like [hooks and webhooks](#hooks-and-webhooks), and the app sends it. `http://` works only on a loopback host.
+
+The `from` query parameter sets the sender, for example `?from=Acme%20%3Cno-reply@acme.example%3E`. It defaults to `no-reply@` and `rp_id`.
+
+A delivery that fails never changes the answer, so the answer can't reveal which addresses get mail: a sign-up still answers 202. The server logs the failure at error level as `the mailer failed`, with the reason, for example `mailer: the SMTP server doesn't offer STARTTLS; use smtps:// or a server that does`. When a person gets no email, read the server's log first.
+
+For a mailbox on your computer during development, run a local SMTP server that keeps every message, such as [Mailpit](https://mailpit.axllent.org/), which listens for SMTP on port 1025 and shows the mail on port 8025:
+
+- **The binary.** Run Mailpit on the same computer, and set `passwords.mailer_url` to `smtp://localhost:1025`. Plain SMTP works there, because `localhost` is a loopback host.
+- **The image.** Inside the container, `localhost` is the container itself, so run Mailpit in the server container's network. Publish Mailpit's web port on the server container, and set the mailer to `smtp://localhost:1025`:
+
+  ```sh
+  docker run -d --name tensile-auth \
+    -p 127.0.0.1:8080:8080 -p 127.0.0.1:8025:8025 \
+    -v tensile-auth-data:/home/nonroot \
+    -v "$HOME/tensile-auth-dev/master_key:/run/secrets/master_key:ro" \
+    -e TENSILE_AUTH_DATABASE_URL=sqlite:///home/nonroot/auth.db \
+    -e TENSILE_AUTH_MASTER_KEY_FILE=/run/secrets/master_key \
+    -e TENSILE_AUTH_ORIGINS=http://localhost:3000 \
+    -e TENSILE_AUTH_PASSWORDS__MAILER_URL=smtp://localhost:1025 \
+    ghcr.io/tensile-tools/tensile-auth-server:v0.4.1
+  docker run -d --name mailpit --network container:tensile-auth axllent/mailpit
+  ```
+
+  Then open `http://localhost:8025`.
+
+`tensile-auth-server dev` writes each email to standard error instead, but it serves no `/v1/` API and refuses `oauth.enabled`, so an app that uses the SDK can't use it.
+
+### Rate limits
+
+The server applies the library's fixed limits to sign-in and sign-up attempts. No setting changes them: `rate_limits.backend` sets only where the counters live. Each limit is a burst, then a steady rate, and an answer over a limit is 429 `throttled` with `Retry-After`. These are the limits that sign-up and sign-in meet:
+
+| Action | For each client address | For each email address |
+|---|---|---|
+| Email and password sign-up, and a password reset request | 5, then 1 every 12 minutes | 3, then 1 every 20 minutes |
+| Email and password sign-in | 10 a minute | 10, then 20 an hour |
+| Each step of a passkey sign-up or sign-in | 10 a minute | None |
+
+For example, a sixth sign-up from one address within a few minutes answers 429 with `Retry-After: 720`.
+
+To start again while you test, restart the server. With SQLite, the counters live in memory by default, so a restart clears them: `docker restart tensile-auth` for the image. Each client is one address, so behind a proxy that doesn't pass the client's address, every person shares one count; see [Put the server behind the app's proxy](#put-the-server-behind-the-apps-proxy).
 
 ### The master key
 
@@ -397,6 +445,8 @@ At run time:
 | `/v1/check` answers 401 `app_key_invalid` | The app key was revoked or mistyped. Create one with `app-key create NAME` |
 | Every person is throttled at once | The server sees one client address for everyone. Behind the SDK's proxy, pass the client's address to the proxy so that it sends `Tensile-Client-IP`. Behind another proxy, set `trusted_proxies` and forward `X-Forwarded-For`. See [Put the server behind the app's proxy](#put-the-server-behind-the-apps-proxy) |
 | `/readyz` reports `cache_watcher` | The server lost its `LISTEN` connection to Postgres. It bypasses the cache until it reconnects; check connection limits and idle timeouts on any pooler in between |
+| Sign-up answers 202, but no email arrives | The mailer failed, and the log says why after `the mailer failed`. An `smtp://` server without STARTTLS is refused outside loopback; see [Mail](#mail) |
+| Sign-ups answer 429 `throttled` while you test | The sign-up limit for your address applies; see [Rate limits](#rate-limits). Restart the server to clear counters kept in memory |
 | Sign-ups answer 503 `unavailable` with `hooks.url` set | The sign-up hook failed or answered unsigned. Check the app's logs, and that it signs with a live secret from `keys webhook-secret` |
 | A `webhook_late` alert | `webhooks.url` doesn't answer 2xx within 10 seconds. Fix the endpoint; delivery resumes from the failing event |
 | Accepting an invitation answers 404 `not_found` | The invitation expired after 15 minutes or was used. Run `admin invite` again |

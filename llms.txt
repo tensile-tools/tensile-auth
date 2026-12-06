@@ -2,7 +2,7 @@
 
 > Like Better Auth, but built for AI agents: passkey and email and password sign-in, step-up, agent tokens, and approvals. A Go library, and a server with a TypeScript SDK for apps in other languages.
 
-To add sign-in to a Go app, follow the skill's recipe exactly: it compiles in CI, and `authroutes.Mount` serves every sign-in route, the browser client, and the drop-in elements. Don't write your own sign-in, sign-up, or session handlers, and don't hand-write sign-in or account pages. For a Node, Bun, or Deno app, run `tensile-auth-server` and use `@tensile-tools/auth`.
+To add sign-in to a Go app, follow the skill's recipe exactly: it compiles in CI, and `authroutes.Mount` serves every sign-in route, the browser client, and the drop-in elements. Don't write your own sign-in, sign-up, or session handlers, and don't hand-write sign-in or account pages. For a Node, Bun, or Deno app, run `tensile-auth-server` from its image and use `@tensile-tools/auth` at the same version; a Hono or Express app follows the Node guide's [Hono and Express](docs/guide-node.md#hono-and-express) section.
 
 ## Rules agents get wrong
 
@@ -20,6 +20,7 @@ The full list is the skill's [Don't](skills/tensile-auth/SKILL.md#dont) section.
 - [Agent skill](skills/tensile-auth/SKILL.md): the tested Go recipe, the Next.js shape, the elements, approvals, protecting routes, and what not to do
 - [Quickstart](examples/quickstart/main.go): the whole Go server in 64 lines, with [its page](examples/quickstart/index.html)
 - [Node integration guide](docs/guide-node.md): a Next.js app on the server, from `npm install` to passkeys, step-up, agents, and approvals
+- [Hono and Express](docs/guide-node.md#hono-and-express): a Hono app on Node, Bun, or Deno, or an Express app, on the same server, with a complete Hono example
 - [Server operator guide](docs/server.md): run the server for an app in any language
 
 ## Docs
@@ -52,6 +53,7 @@ The full list is the skill's [Don't](skills/tensile-auth/SKILL.md#dont) section.
 
 - [`@tensile-tools/auth`](sdk/README.md): `check` against `POST /v1/check`, waiting for an approval with `approvalWait`, acting for a person, webhooks, the proxy, and the check cache
 - Adapters: [Next.js](sdk/next/README.md), [Express](sdk/express/README.md), and [Hono](sdk/hono/README.md)
+- [A TypeScript MCP server](docs/guide.md#a-typescript-mcp-server): serve the Protected Resource Metadata and the 401 `resource_metadata` challenge yourself, and check each request with `check({..., resource})`, which the adapters' `need` doesn't take
 - [Next.js example](sdk/examples/next/README.md): a complete app
 
 ## Export and import

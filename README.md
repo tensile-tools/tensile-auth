@@ -172,6 +172,8 @@ The verifier finds the keys through the issuer's metadata, accepts only asymmetr
 
 If your application has its own login but no OAuth server, `authhttp.Bridge` puts that login in front of the library's provider and consent page. See [`examples/mcpserver`](examples/mcpserver) with `-own-login`, and [the design](docs/design/mcp-existing-auth.md).
 
+An MCP server in a Node, Bun, or Deno app on `tensile-auth-server` doesn't use `mcpauth`: it serves its metadata and its 401 challenge itself, and checks each request with the SDK's `check` and `resource`. See [A TypeScript MCP server](docs/guide.md#a-typescript-mcp-server).
+
 ## Learn more
 
 - The [integration guide](docs/guide.md) walks through a Go app from sign-in to agents.
