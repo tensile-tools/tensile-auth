@@ -109,7 +109,13 @@ func TestAppKeysLookLikeTokensAndOnlyLiveOnesWork(t *testing.T) {
 	if !strings.HasPrefix(s.key, "tsx_") || len(s.key) != token.Len("ts") {
 		t.Errorf("app key %q", s.key[:4])
 	}
-	for _, key := range []string{"", "tsx_nope", s.key[:len(s.key)-1] + "0", strings.Replace(s.key, "tsx_", "tss_", 1)} {
+	// Change the key's last character to one it isn't, so the wrong key
+	// never equals the real one.
+	last := "0"
+	if strings.HasSuffix(s.key, last) {
+		last = "1"
+	}
+	for _, key := range []string{"", "tsx_nope", s.key[:len(s.key)-1] + last, strings.Replace(s.key, "tsx_", "tss_", 1)} {
 		status, body := s.call(t, http.MethodGet, "/v1/meta", key, nil)
 		if status != http.StatusUnauthorized || !strings.Contains(string(body), "app_key_invalid") {
 			t.Errorf("key %.8q: %d %s", key, status, body)
