@@ -83,11 +83,22 @@ jobs:
         name: Keep the tarballs that match npm
         env:
           TAG: ${{ inputs.tag }}
+        # The registry can take a few minutes to show a version that was
+        # just published, so each lookup retries for up to 5 minutes.
         run: |
           version=${TAG#v}
           for name in auth-client auth; do
             f="tensile-tools-$name-$version.tgz"
-            want=$(npm view "@tensile-tools/$name@$version" dist.integrity)
+            want=""
+            for attempt in $(seq 1 20); do
+              want=$(npm view "@tensile-tools/$name@$version" dist.integrity 2>/dev/null) && [ -n "$want" ] && break
+              echo "@tensile-tools/$name@$version isn't on npm yet (attempt $attempt of 20). Retrying in 15 seconds."
+              sleep 15
+            done
+            if [ -z "$want" ]; then
+              echo "::error::@tensile-tools/$name@$version isn't on npm after 5 minutes."
+              exit 1
+            fi
             have="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/npm/$f" | base64 -w0)"
             if [ "$want" = "$have" ]; then
               cp "$RUNNER_TEMP/npm/$f" "$RUNNER_TEMP/dist/"
