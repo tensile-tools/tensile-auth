@@ -46,7 +46,6 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -348,7 +347,7 @@ func (f *Federation) finishSignIn(ctx context.Context, binding string, callback 
 	if err := f.ids.TouchIdentity(ctx, ext.Issuer, ext.Subject, now); err != nil {
 		return SignIn{}, fmt.Errorf("federation: recording identity use: %w", err)
 	}
-	return SignIn{Proof: proofFor(rec.User, &ext, now), External: ext}, nil
+	return SignIn{Proof: f.proofFor(rec.User, &ext, now), External: ext}, nil
 }
 
 // signUpWith asks the SignUp hook about an unknown identity and links it
@@ -369,7 +368,7 @@ func (f *Federation) signUpWith(ctx context.Context, ext External, now time.Time
 	rec := auth.IdentityRecord{Issuer: ext.Issuer, Subject: ext.Subject, User: u, CreatedAt: now, LastUsedAt: now}
 	ev := auth.Event{
 		Client: auth.ClientFrom(ctx), Actor: auth.ActorFrom(ctx),
-		Kind: auth.EventIdentityLinked, At: now, User: u, Factor: factorID(&ext),
+		Kind: auth.EventIdentityLinked, At: now, User: u, Factor: f.factorID(&ext),
 	}
 	switch err := f.ids.InsertIdentity(ctx, rec, true, ev); {
 	case errors.Is(err, auth.ErrFactorExists):
@@ -383,7 +382,7 @@ func (f *Federation) signUpWith(ctx context.Context, ext External, now time.Time
 		return SignIn{}, fmt.Errorf("federation: linking identity: %w", err)
 	}
 	f.rt.Observe(ctx, ev)
-	return SignIn{Proof: proofFor(u, &ext, now), External: ext, Created: true}, nil
+	return SignIn{Proof: f.proofFor(u, &ext, now), External: ext, Created: true}, nil
 }
 
 // FinishLink completes a link begun by [Federation.BeginLink] for the
@@ -418,7 +417,7 @@ func (f *Federation) finishLink(ctx context.Context, who auth.Principal, callbac
 	rec := auth.IdentityRecord{Issuer: ext.Issuer, Subject: ext.Subject, User: who.User, CreatedAt: now, LastUsedAt: now}
 	ev := auth.Event{
 		Client: auth.ClientFrom(ctx), Actor: auth.ActorFrom(ctx),
-		Kind: auth.EventIdentityLinked, At: now, User: who.User, Session: who.Session, Factor: factorID(&ext),
+		Kind: auth.EventIdentityLinked, At: now, User: who.User, Session: who.Session, Factor: f.factorID(&ext),
 	}
 	switch err := f.ids.InsertIdentity(ctx, rec, false, ev); {
 	case errors.Is(err, auth.ErrFactorExists):
@@ -513,7 +512,7 @@ func (f *Federation) Unlink(ctx context.Context, who auth.Principal, issuer, sub
 	ext := External{Provider: f.providerName(issuer), Issuer: issuer, Subject: subject}
 	ev := auth.Event{
 		Client: auth.ClientFrom(ctx), Actor: auth.ActorFrom(ctx),
-		Kind: auth.EventIdentityUnlinked, At: f.rt.Now(), User: who.User, Session: who.Session, Factor: factorID(&ext),
+		Kind: auth.EventIdentityUnlinked, At: f.rt.Now(), User: who.User, Session: who.Session, Factor: f.factorID(&ext),
 	}
 	// End the sessions before the delete, so a failed delete leaves them
 	// ended and a retry still finds the identity, and again after it, to
@@ -621,16 +620,24 @@ func (f *Federation) providerName(issuer string) string {
 	return ""
 }
 
-func proofFor(u auth.UserID, ext *External, now time.Time) auth.Proof {
-	return auth.Proof{User: u, Method: auth.MethodFederated, Factor: factorID(ext), At: now}
+func (f *Federation) proofFor(u auth.UserID, ext *External, now time.Time) auth.Proof {
+	return auth.Proof{User: u, Method: auth.MethodFederated, Factor: f.factorID(ext), At: now}
 }
 
-// factorID names an identity in the audit log: the provider and a hash of
-// the issuer and subject, so the log doesn't carry the provider's
-// identifier for the person.
-func factorID(ext *External) string {
-	sum := sha256.Sum256([]byte(ext.Issuer + "\x00" + ext.Subject))
-	return "federated:" + ext.Provider + ":" + hex.EncodeToString(sum[:8])
+// factorID names an identity in the audit log without revealing it:
+// "federated:", the provider name, ":", and the [auth.Service.Pseudonym]
+// of the issuer and subject under the key from [auth.WithAuditKey]. Without
+// an audit key it returns "federated:" and the provider name, which names
+// no identity at all.
+//
+// The label is for events and logs only. Nothing looks an identity up by
+// it: the store keys identities by issuer and subject, so a change of key
+// changes the label of every identity but leaves each one linked.
+func (f *Federation) factorID(ext *External) string {
+	if !f.svc.HasAuditKey() {
+		return "federated:" + ext.Provider
+	}
+	return "federated:" + ext.Provider + ":" + f.svc.Pseudonym("federated-factor", []byte(ext.Issuer), []byte(ext.Subject))
 }
 
 // ceremonyID is the store key for a state: its SHA-256, so a leaked

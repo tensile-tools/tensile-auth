@@ -40,7 +40,6 @@ Update this page in the same change that adds or replaces an algorithm. The [OWA
 | DPoP replay cache key | SHA-256 of the key thumbprint and the `jti` | None | `dpop.ReplayKey` |
 | Leak alert signatures | ECDSA P-256 over SHA-256 (`ecdsa.VerifyASN1`) | GitHub's published public keys | `leakscan` |
 | Ceremony binding comparison | Constant-time comparison | None | `passkey.consume`, `federation.equal` |
-| Identity labels in audit events (not security) | First 8 bytes of SHA-256 of the issuer and subject | None | `federation` |
 | Audit hash chain | SHA-256 over the previous hash and each event's fields | None | `auth.chainHash` |
 | Audit checkpoints | Ed25519 (`crypto/ed25519`) | The application's signing key | `Service.Checkpoint` |
 | Password hashes | Argon2id v19 (`golang.org/x/crypto/argon2`), 19,456 KiB, 2 iterations, 1 thread by default, at or above the OWASP minimum; PHC strings | 16-byte salt from `crypto/rand`; 32-byte output | `password.hashPassword` |
@@ -48,7 +47,7 @@ Update this page in the same change that adds or replaces an algorithm. The [OWA
 | Email link codes and known-device tokens | `crypto/rand`, base62, as session tokens; stored as SHA-256 | About 256 bits per code | `internal/emailcode.Issue`, `password.newDevice` |
 | Typed email codes | `crypto/rand`, 8 Crockford base32 characters; stored as Argon2id v19, 7,168 KiB, 5 iterations, 1 thread, compared in constant time | 40 bits per code; 16-byte salt from `crypto/rand`; 32-byte output; 5 wrong guesses delete it | `internal/emailcode.Issue`, `internal/emailcode.PeekTyped` |
 | Sign-up binding comparison | Constant-time comparison | None | `password.authorizeSignUp` |
-| Address labels in the audit log and per-address limiter keys | HMAC-SHA-256 of the normalized address, with a purpose and length-prefixed parts, truncated to 128 bits | The application's audit key from `auth.WithAuditKey`, at least 32 bytes that don't all have the same value; the server generates and seals its own (key kind `audit`), which never rotates | `Service.Pseudonym`, `Service.EmailLabel`, `password.targetKey` |
+| Address and federated identity labels in the audit log, and per-address limiter keys | HMAC-SHA-256 of the normalized address, or of the identity's issuer and subject, with a purpose and length-prefixed parts, truncated to 128 bits | The application's audit key from `auth.WithAuditKey`, at least 32 bytes that don't all have the same value; the server generates and seals its own (key kind `audit`), which never rotates | `Service.Pseudonym`, `Service.EmailLabel`, `password.targetKey`, `federation.Federation.factorID` |
 | Breached-password lookup (not a storage hash) | SHA-1 of the password after NFC; only the first 5 hexadecimal characters leave the process | None | `password/pwned` |
 | Export files | age v1: ML-KEM-768 + X25519 hybrid recipient stanzas, or scrypt for a passphrase; ChaCha20-Poly1305 for the payload | Recipients' public keys, or a generated 128-bit passphrase | `authexport.Export`, `tensile-auth-server export` |
 | Server key ring | AES-256-GCM, as for TOTP secrets; a key-check value detects a wrong master key | The operator's 32-byte `master_key` seals every key the server stores | `server` (`masterRing`, `prepareKeys`) |
