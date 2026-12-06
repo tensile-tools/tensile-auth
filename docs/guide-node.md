@@ -12,20 +12,61 @@ The app never sees a password or a passkey. The tensile-auth server holds them, 
 You need:
 
 - Node 22.18 or later.
-- Go 1.26 or later, to run the server from this repository. To run it with Docker and Postgres instead, see [`examples/server`](../examples/server).
+- Docker, to run the server from its image. To run it from a checkout of this repository instead, you need Go 1.26 or later.
 - A Next.js 16 app with the App Router. To create one, run `npx create-next-app@latest my-app --ts --app --no-src-dir --import-alias '@/*' --no-cache-components`. The pages in this guide read the request, so with Cache Components on, `next build` refuses each of them until you wrap it in `<Suspense>`.
 
 The steps use `http://localhost:3000` for the app and `localhost:8080` for the server.
 
 ## 1. Start the server
 
-The server keeps everything in one SQLite file here. In a checkout of this repository:
+The server keeps everything in one SQLite file here. Run the same version of the server as of `@tensile-tools/auth`: they share version numbers, and the SDK warns when the server is older. This guide uses 0.4.1 of both.
 
 1. Create a master key, which seals the server's signing keys:
 
    ```sh
    mkdir -p ~/tensile-auth-dev && openssl rand -base64 32 > ~/tensile-auth-dev/master_key
    ```
+
+2. Start the server from its image, and leave it running:
+
+   ```sh
+   docker run -d --name tensile-auth \
+     -p 127.0.0.1:8080:8080 \
+     -v tensile-auth-data:/home/nonroot \
+     -v "$HOME/tensile-auth-dev/master_key:/run/secrets/master_key:ro" \
+     -e TENSILE_AUTH_DATABASE_URL=sqlite:///home/nonroot/auth.db \
+     -e TENSILE_AUTH_MASTER_KEY_FILE=/run/secrets/master_key \
+     -e TENSILE_AUTH_ORIGINS=http://localhost:3000 \
+     -e TENSILE_AUTH_PRESET=passkey-only@1 \
+     -e TENSILE_AUTH_PASSWORDS__ENABLED=false \
+     ghcr.io/tensile-tools/tensile-auth-server:v0.4.1
+   ```
+
+   The database lives in the Docker volume `tensile-auth-data`, so it survives `docker rm`. `passkey-only@1` needs no mail server. `TENSILE_AUTH_ORIGINS` must be your app's origin exactly: the server refuses any request for another origin.
+
+3. Wait until the server is ready. Its health check, `/readyz`, answers on the ops port inside the container, and `health` asks it:
+
+   ```sh
+   until docker exec tensile-auth /tensile-auth-server health; do sleep 1; done
+   ```
+
+   It prints `ready` once the database is migrated and the server serves. Don't poll an API route instead: `/readyz` also checks the database and the schema.
+
+4. Create an app key for your app's backend:
+
+   ```sh
+   docker exec tensile-auth /tensile-auth-server app-key create my-app
+   ```
+
+   The key starts with `tsx_` and is shown once. Keep it for step 3.
+
+To see the server's log, run `docker logs tensile-auth`. To stop it, run `docker stop tensile-auth`, and `docker start tensile-auth` to start it again with the same database.
+
+### Run the server with Go
+
+In a checkout of this repository, at the tag that matches your SDK, for example `git checkout v0.4.1`:
+
+1. Create the master key as in step 1 above.
 
 2. Set the configuration for this shell:
 
@@ -39,8 +80,6 @@ The server keeps everything in one SQLite file here. In a checkout of this repos
    export TENSILE_AUTH_OPS_LISTEN=127.0.0.1:9090
    ```
 
-   `passkey-only@1` needs no mail server. `TENSILE_AUTH_ORIGINS` must be your app's origin exactly: the server refuses any request for another origin.
-
 3. Create the database and an app key for your app's backend:
 
    ```sh
@@ -48,15 +87,13 @@ The server keeps everything in one SQLite file here. In a checkout of this repos
    go run ./cmd/tensile-auth-server app-key create my-app
    ```
 
-   The key starts with `tsx_` and is shown once. Keep it for step 3.
-
 4. Start the server, and leave it running:
 
    ```sh
    go run ./cmd/tensile-auth-server serve
    ```
 
-   It logs `serving` when it's ready.
+   It logs `serving` when it's ready, and `curl http://127.0.0.1:9090/readyz` answers 200.
 
 Don't use `tensile-auth-server dev` here: `dev` keeps app keys nowhere, so it serves no `/v1/` API.
 
