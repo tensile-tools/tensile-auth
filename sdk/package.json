@@ -1,6 +1,6 @@
 {
   "name": "@tensile-tools/auth",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Backend SDK for the tensile-auth server, like Better Auth but built for AI agents: check requests with one call, proxy the browser routes, verify webhooks, and act for a person, with adapters for Next.js, Express, and Hono.",
   "license": "Apache-2.0",
   "keywords": [
@@ -68,7 +68,7 @@
     "provenance": true
   },
   "peerDependencies": {
-    "@tensile-tools/auth-client": "^0.4.0",
+    "@tensile-tools/auth-client": "^0.4.1",
     "express": "^5.0.0",
     "hono": "^4.0.0",
     "next": ">=16.0.0"
