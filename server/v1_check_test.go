@@ -619,3 +619,71 @@ func TestShutdownEndsCheckWaits(t *testing.T) {
 		t.Errorf("shutdown took %v with a wait open; shutdown_timeout is 3s", took)
 	}
 }
+
+// A check that names a resource is an MCP server asking whether a token
+// was issued for it, so only an OAuth access token bound to that
+// resource passes (invariant 158). A token bound to no resource, such as
+// a session, an agent's token, or an OAuth token for the app's own API,
+// isn't for the MCP server.
+func TestCheckWithResourceAcceptsOnlyTokensForIt(t *testing.T) {
+	t.Parallel()
+	s := newV1Server(t)
+	f := newAgentFixture(t, s)
+	mcp := appOrigin + "/mcp"
+	bound, err := s.a.svc.Grant(t.Context(), f.human, auth.GrantSpec{Client: "app", Scopes: []string{"repo:read"}, Resource: mcp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := s.a.svc.Grant(t.Context(), f.human, auth.GrantSpec{Client: "app", Scopes: []string{"repo:read"}, Resource: "https://other.example.com/mcp"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := s.a.svc.Grant(t.Context(), f.human, auth.GrantSpec{Client: "app", Scopes: []string{"repo:read"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, _, err := s.a.svc.StartSession(t.Context(), "usr_ada", auth.StartOptions{Scopes: []string{"repo:read"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	agent, _, err := s.a.svc.Delegate(t.Context(), f.human, auth.DelegateSpec{Agent: f.agent.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(tok, resource string) checkAnswer {
+		body := map[string]any{
+			"credential": map[string]string{"authorization": "Bearer " + tok},
+			"request":    map[string]string{"method": "POST", "url": mcp},
+		}
+		if resource != "" {
+			body["resource"] = resource
+		}
+		return s.check(t, body)
+	}
+	for name, tc := range map[string]struct {
+		tok  string
+		want bool
+	}{
+		"a token for the resource":     {bound.Access.Reveal(), true},
+		"a token for another resource": {other.Access.Reveal(), false},
+		"an OAuth token without one":   {plain.Access.Reveal(), false},
+		"a person's session":           {session.Reveal(), false},
+		"an agent's token":             {agent.Reveal(), false},
+	} {
+		got := check(tc.tok, mcp)
+		if got.Allowed != tc.want {
+			t.Errorf("%s: allowed = %v, want %v", name, got.Allowed, tc.want)
+		}
+		if !tc.want && (got.Problem == nil || got.Problem.Status != http.StatusUnauthorized) {
+			t.Errorf("%s: problem = %+v, want a 401", name, got.Problem)
+		}
+	}
+	// Without resource, the check is the app's own API: tokens bound to
+	// no resource pass, and a token bound to one doesn't.
+	if got := check(session.Reveal(), ""); !got.Allowed {
+		t.Errorf("a session without resource: refused: %+v", got.Problem)
+	}
+	if got := check(bound.Access.Reveal(), ""); got.Allowed {
+		t.Error("a token for the MCP server passed a check without resource")
+	}
+}

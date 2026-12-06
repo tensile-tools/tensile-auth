@@ -226,7 +226,7 @@ Content-Type: application/json
 }
 ```
 
-- `credential` holds exactly one of `cookie` (the `__Host-session` value), `authorization` (the request's `Authorization` header), or `authorization` with `dpop` (the `DPoP` header). The server applies `authhttp.Middleware`'s rules to it: only human session tokens from cookies (invariant 69), DPoP for bound tokens (invariant 83), and resource-bound tokens refused unless `resource` names their resource (invariant 158).
+- `credential` holds exactly one of `cookie` (the `__Host-session` value), `authorization` (the request's `Authorization` header), or `authorization` with `dpop` (the `DPoP` header). The server applies `authhttp.Middleware`'s rules to it: only human session tokens from cookies (invariant 69), DPoP for bound tokens (invariant 83), and resource-bound tokens refused unless `resource` names their resource. With `resource`, only an OAuth access token issued for that resource passes, as with `mcpauth` (invariant 158).
 - `request.url` is the URL the client called on the app. The server checks a DPoP proof's `htu` against it, and refuses a URL whose origin isn't in `origins`.
 - `need` is optional; without it, the call only authenticates. With it, the server calls `svc.Require`, after `auth.WithNeeds` tightens it.
 - `approval` is optional; with it, the server calls `svc.RedeemApproval`.
