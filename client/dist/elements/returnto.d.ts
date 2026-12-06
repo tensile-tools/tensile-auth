@@ -3,8 +3,11 @@ export declare const returnToParam = "return_to";
 /**
  * `s` when sign-in may send the browser there, or undefined: a path that
  * starts with one `/`, with no scheme, host, or fragment, no backslash,
- * space, or control character, no decoded path that starts with `//`, and
- * at most 2048 characters. It matches authhttp.SafeReturnTo.
+ * space, or control character, no decoded path that starts with `//`, no
+ * `.` or `..` segment, plain or percent-encoded, and at most 2048
+ * characters. A URL parser removes dot segments, so `/.//evil.example`
+ * would resolve to `//evil.example`, another host. It matches
+ * authhttp.SafeReturnTo.
  */
 export declare function safeReturnTo(s: string | null | undefined): string | undefined;
 /** The safe return-to path in a query string such as `location.search`, or undefined. */

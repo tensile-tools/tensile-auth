@@ -154,8 +154,20 @@ Each page renders its element and loads the elements' module. After sign-in, the
 
 ```ts
 // lib/next-path.ts
-export function nextPath(next: string | undefined): string {
-  return next?.startsWith('/') && !next.startsWith('//') ? next : '/'
+
+// Browsers read `\` as `/` and drop tabs and newlines, so
+// `/\evil.example` reaches another host. Resolving a path removes dot
+// segments, so `/.//evil.example` becomes `//evil.example`, another
+// host too. Only a path that resolves to one leading `/` passes.
+export function nextPath(next: string | null | undefined): string {
+  if (!next?.startsWith('/') || /[\u0000-\u001f\u007f\\]/.test(next)) return '/'
+  const base = 'https://app.invalid'
+  try {
+    const u = new URL(next, base)
+    return u.origin === base && !u.pathname.startsWith('//') ? u.pathname + u.search + u.hash : '/'
+  } catch {
+    return '/'
+  }
 }
 ```
 
@@ -237,13 +249,13 @@ export default async function Security() {
 'use client'
 
 import { createAuthClient } from '@tensile-tools/auth-client'
+import { nextPath } from '@/lib/next-path'
 
 export default function StepUp() {
   return (
     <button onClick={async () => {
       const r = await createAuthClient().stepUp()
-      const n = new URLSearchParams(location.search).get('next') ?? '/'
-      if (r.outcome === 'ok') location.href = n.startsWith('/') && !n.startsWith('//') ? n : '/'
+      if (r.outcome === 'ok') location.href = nextPath(new URLSearchParams(location.search).get('next'))
     }}>Confirm with a passkey</button>
   )
 }

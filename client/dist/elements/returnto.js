@@ -8,22 +8,28 @@ const maxReturnTo = 2048;
 /**
  * `s` when sign-in may send the browser there, or undefined: a path that
  * starts with one `/`, with no scheme, host, or fragment, no backslash,
- * space, or control character, no decoded path that starts with `//`, and
- * at most 2048 characters. It matches authhttp.SafeReturnTo.
+ * space, or control character, no decoded path that starts with `//`, no
+ * `.` or `..` segment, plain or percent-encoded, and at most 2048
+ * characters. A URL parser removes dot segments, so `/.//evil.example`
+ * would resolve to `//evil.example`, another host. It matches
+ * authhttp.SafeReturnTo.
  */
 export function safeReturnTo(s) {
     if (!s || s.length > maxReturnTo || s[0] !== '/' || s.startsWith('//') || s.startsWith('/\\'))
         return undefined;
     if (/[\u0000- \u007f\\#]/.test(s))
         return undefined;
+    const raw = s.split('?')[0];
     let path;
     try {
-        path = decodeURIComponent(s.split('?')[0]);
+        path = decodeURIComponent(raw);
     }
     catch {
         return undefined;
     }
     if (path.startsWith('//') || path.startsWith('/\\') || /[\\\r\n]/.test(path))
+        return undefined;
+    if (hasDotSegment(raw) || hasDotSegment(path))
         return undefined;
     try {
         const base = 'https://origin.invalid';
@@ -34,6 +40,13 @@ export function safeReturnTo(s) {
         return undefined;
     }
     return s;
+}
+/** Whether `p` has a `.` or `..` segment, where `%2e` and `%2E` count as `.`. */
+function hasDotSegment(p) {
+    return p.split('/').some(seg => {
+        const d = seg.replace(/%2e/gi, '.');
+        return d === '.' || d === '..';
+    });
 }
 /** The safe return-to path in a query string such as `location.search`, or undefined. */
 export function returnToFrom(search) {

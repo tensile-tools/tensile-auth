@@ -16,6 +16,7 @@ The tests of the SDK, which run with Node's test runner against an in-process mo
 | [`clientip.test.ts`](clientip.test.ts) | Forged forwarded headers, the configured header only, `trustedProxies` with IPv4 and IPv6 CIDRs, and `hops` |
 | [`body.test.ts`](body.test.ts) | The 1 MiB body limit for webhooks, server answers, and uploads |
 | [`proxy.test.ts`](proxy.test.ts) | The proxy's invariant tests, and passkey routes through the proxy |
+| [`nextpath.test.ts`](nextpath.test.ts) | The example app's `nextPath`: it follows `next` only to a URL on the app's own origin, including after dot segments are removed |
 | [`cache.test.ts`](cache.test.ts) | The cache's rules: on only after `ready`, cleared by `invalidate`, off while the stream is down, and what it never holds |
 
 ## See also
