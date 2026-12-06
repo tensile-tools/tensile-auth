@@ -208,7 +208,7 @@ func exportToFile(ctx context.Context, st authexport.Store, path string, o authe
 func exportRecipients(e Env, f cmdFlags) ([]age.Recipient, error) {
 	var out []age.Recipient
 	for _, r := range f.values["recipient"] {
-		rs, err := age.ParseRecipients(strings.NewReader(r))
+		rs, err := age.ParsePostQuantumRecipients(strings.NewReader(r))
 		if err != nil {
 			return nil, fmt.Errorf("--recipient: %w", err)
 		}
@@ -219,7 +219,7 @@ func exportRecipients(e Env, f cmdFlags) ([]age.Recipient, error) {
 		if err != nil {
 			return nil, fmt.Errorf("--recipients-file: %w", err)
 		}
-		rs, err := age.ParseRecipients(strings.NewReader(string(b)))
+		rs, err := age.ParsePostQuantumRecipients(strings.NewReader(string(b)))
 		if err != nil {
 			return nil, fmt.Errorf("--recipients-file %s: %w", path, err)
 		}

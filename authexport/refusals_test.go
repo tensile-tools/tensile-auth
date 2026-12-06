@@ -172,6 +172,25 @@ func TestExportRefusesWithoutARecipient(t *testing.T) {
 	}
 }
 
+func TestExportRefusesAClassicRecipient(t *testing.T) {
+	t.Parallel()
+	keys := keyring(t, "a")
+	st := simpleStore(t, keys)
+	classic, err := age.GenerateX25519Identity() //nolint:staticcheck // SA1019: the test needs a classic key to refuse
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, pq := recipient(t)
+	var out bytes.Buffer
+	o := authexport.Options{Recipients: []age.Recipient{pq, classic.Recipient()}, TOTPKeys: keys}
+	if _, err := authexport.Export(t.Context(), st, &out, o); !errors.Is(err, authexport.ErrClassicRecipient) {
+		t.Fatalf("Export to a classic X25519 recipient: err = %v, want ErrClassicRecipient", err)
+	}
+	if out.Len() != 0 {
+		t.Fatalf("a refused export wrote %d bytes", out.Len())
+	}
+}
+
 func TestExportIsAlwaysEncrypted(t *testing.T) {
 	t.Parallel()
 	keys := keyring(t, "a")

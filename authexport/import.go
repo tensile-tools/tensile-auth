@@ -21,7 +21,7 @@ import (
 
 // ImportOptions configures [Import].
 type ImportOptions struct {
-	// Identities decrypt the file: an X25519 or hybrid identity, or an
+	// Identities decrypt the file: a hybrid or X25519 identity, or an
 	// age.ScryptIdentity for a passphrase.
 	Identities []age.Identity
 	// TOTPKeys seals the imported TOTP secrets under its primary key. It

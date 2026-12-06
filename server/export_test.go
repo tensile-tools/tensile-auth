@@ -86,9 +86,9 @@ func transferEnv(url string, args []string, fs files, more ...string) (e Env, st
 	return e, stdout, stderr
 }
 
-func ageKey(t *testing.T) (id *age.X25519Identity, recipient string) {
+func ageKey(t *testing.T) (id *age.HybridIdentity, recipient string) {
 	t.Helper()
-	id, err := age.GenerateX25519Identity()
+	id, err := age.GenerateHybridIdentity()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,6 +208,9 @@ func TestExportRefusals(t *testing.T) {
 		{"no recipient without a terminal", func(t *testing.T, _ *install, _ *Env) []string {
 			return []string{"--out", filepath.Join(t.TempDir(), "x.age")}
 		}, nil, "standard input isn't a terminal"},
+		{"a classic X25519 recipient", func(t *testing.T, _ *install, _ *Env) []string {
+			return []string{"--out", filepath.Join(t.TempDir(), "x.age"), "--recipient", "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"}
+		}, nil, "post-quantum"},
 		{"standard output is a terminal", func(_ *testing.T, _ *install, e *Env) []string {
 			e.StdoutTerminal = func() bool { return true }
 			return []string{"--out", "-", "--recipient", recipient}

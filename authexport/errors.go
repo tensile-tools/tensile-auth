@@ -11,6 +11,11 @@ var (
 	// ErrNoRecipient means Options.Recipients is empty. An export is
 	// always encrypted.
 	ErrNoRecipient = errors.New("authexport: an export needs at least one age recipient; there is no plaintext export")
+	// ErrClassicRecipient means a recipient is a classic X25519 age key,
+	// which isn't post-quantum. An export holds password hashes and
+	// secrets that must stay confidential for years, so it accepts only
+	// hybrid post-quantum recipients (age1pq1…) and passphrases.
+	ErrClassicRecipient = errors.New("authexport: a recipient is a classic X25519 age key, which isn't post-quantum; generate a key with age-keygen 1.4 or later")
 	// ErrFileExists means the output file exists. An export never
 	// overwrites a file.
 	ErrFileExists = errors.New("authexport: the output file exists; an export never overwrites a file")
