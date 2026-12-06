@@ -348,6 +348,17 @@ An approval lasts 5 minutes. For an agent that runs in the background, set `appr
 
 The route holds a retry for up to `approvalWait` seconds: 50 by default under `next start` or `next dev`, below the common 60-second proxy idle timeout. On Vercel and other serverless platforms it defaults to 0, and the refusal has no `wait_hint`: the agent retries after `Retry-After` instead. To wait there, pass `{ wait: 25 }` as a fourth argument to `auth.approvable`, and `export const maxDuration = 30` from the route file; keep `maxDuration` at least the wait plus 5 seconds. See [wait for an approval](../sdk/README.md#wait-for-an-approval).
 
+## Email and password sign-up
+
+This guide uses passkeys only. To offer email and password sign-up as well:
+
+1. Give the server a preset with passwords and a mailer. In the `docker run` command of step 1, leave out `TENSILE_AUTH_PRESET` and `TENSILE_AUTH_PASSWORDS__ENABLED`, so the server uses `standard@1`, and add `TENSILE_AUTH_PASSWORDS__MAILER_URL`. For a mailbox on your computer, see [Mail](server.md#mail). To change a container's settings, remove it with `docker rm -f tensile-auth` and run it again: the database stays in the volume.
+2. Leave out `methods="passkey"` on the elements, so they offer both.
+
+The confirmation email links to `/auth/password/confirm` on your app's origin, the first origin in `TENSILE_AUTH_ORIGINS`, and a reset email to `/auth/password/reset`. The proxy from step 4 forwards both to the server, which serves the pages, so your app needs no confirmation or reset page. Opening a page changes nothing: it posts the code only when the person chooses **Confirm**, so a mail scanner that opens the link can't spend it. In a browser other than the one that signed up, the page also asks for the password.
+
+With `standard@1`, the account exists only after the person confirms the address. One client address can start 5 sign-ups, then 1 every 12 minutes; see [Rate limits](server.md#rate-limits).
+
 ## Hono and Express
 
 A Hono app, on Node, Bun, or Deno, or an Express app on Node, uses the same server, app key, and browser routes as the Next.js app. Step 1 is the same. The other steps differ in these ways:
