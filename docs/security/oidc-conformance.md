@@ -4,7 +4,7 @@ This page describes how the OpenID Foundation's conformance suite tests the `oau
 
 ## What runs
 
-The `conformance` workflow (`.github/workflows/conformance.yml`) runs on every version tag, and on demand from the Actions tab or with `gh workflow run conformance.yml --ref <branch>`. It starts the suite's prebuilt images (`registry.gitlab.com/openid/conformance-suite`, pinned to a release), MongoDB, and `examples/ghserver` in one Docker network, and runs two test plans with the suite's `scripts/run-test-plan.py` in development mode:
+The `conformance` workflow (`.github/workflows/conformance.yml`) runs on every version tag, as a job of the `release` workflow that must pass before anything is published, and on demand from the Actions tab or with `gh workflow run conformance.yml --ref <branch>`. It starts the suite's prebuilt images (`registry.gitlab.com/openid/conformance-suite`, pinned to a release), MongoDB, and `examples/ghserver` in one Docker network, and runs two test plans with the suite's `scripts/run-test-plan.py` in development mode:
 
 - `oidcc-basic-certification-test-plan[server_metadata=discovery][client_registration=static_client]`: the code flow, ID tokens, userinfo, `prompt`, `max_age`, code reuse, refresh tokens, and key handling.
 - `oidcc-config-certification-test-plan`: the discovery document and the key set.

@@ -1,12 +1,12 @@
 name: conformance
 
 # Runs the OpenID conformance suite's basic OP and config plans against
-# examples/ghserver, on every version tag and on demand. It takes about
-# 3 minutes. See docs/security/oidc-conformance.md.
+# examples/ghserver, on demand and when release.yml calls it for a
+# version tag. It takes about 3 minutes. See
+# docs/security/oidc-conformance.md.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

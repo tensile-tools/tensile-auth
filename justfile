@@ -34,14 +34,11 @@ cover:
 
 # Run every fuzz target for FUZZTIME (default 10s)
 fuzz:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    for pkg in $(go list ./...); do
-      for target in $(go test -list '^Fuzz' "$pkg" | grep '^Fuzz' || true); do
-        echo "fuzz $pkg $target"
-        go test -run='^$' -fuzz="^${target}$" -fuzztime={{fuzztime}} "$pkg"
-      done
-    done
+    FUZZTIME={{fuzztime}} scripts/fuzz.sh
+
+# Run shard SHARD of COUNT of the fuzz targets, counting from 0, for FUZZTIME each
+fuzz-shard shard count:
+    FUZZTIME={{fuzztime}} scripts/fuzz.sh {{shard}} {{count}}
 
 # A target runs when its package, or any package it imports from this
 # module, has a changed file. A change to go.mod or go.sum runs every
@@ -69,8 +66,7 @@ fuzz-changed base="origin/main":
       [ -n "$targets" ] || continue
       if [ "$all" != true ] && ! go list -deps "$pkg" | grep -qxF -f <(printf '%s\n' $pkgs); then continue; fi
       for target in $targets; do
-        echo "fuzz $pkg $target"
-        go test -run='^$' -fuzz="^${target}$" -fuzztime={{fuzztime}} "$pkg"
+        scripts/fuzz-target.sh "$pkg" "$target" {{fuzztime}}
         ran=$((ran + 1))
       done
     done
