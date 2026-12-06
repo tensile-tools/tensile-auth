@@ -37,7 +37,9 @@ For an app in another language, see [Not a Go app? Run the server and use the SD
    	"tensile.tools/auth/ratelimit"
    )
 
-   const origin = "http://localhost:8080" // the exact origin the browser uses
+   // The exact origin the browser uses. Use localhost, not 127.0.0.1:
+   // a passkey's RPID must be a domain, and passkey.New refuses an IP.
+   const origin = "http://localhost:8080"
 
    // newServer builds the server. ctx must live as long as the server:
    // svc.Run seals the audit log until it ends.
@@ -49,7 +51,9 @@ For an app in another language, see [Not a Go app? Run the server and use the SD
    	}
    	// The logger also gets every 500 that authhttp writes.
    	// 32 random bytes kept for the life of the audit log, for example
-   	// from `openssl rand -hex 32`. The password package needs it.
+   	// from `openssl rand -hex 32`. The password package needs it. Keep it
+   	// in your secret store, outside the repository; a new key breaks
+   	// the link between old and new audit events for every address.
    	auditKey, err := hex.DecodeString(os.Getenv("AUTH_AUDIT_KEY"))
    	if err != nil {
    		return nil, err
@@ -65,6 +69,8 @@ For an app in another language, see [Not a Go app? Run the server and use the SD
    	}
    	pw, err := password.New(svc, store, password.Config{
    		Mailer: password.MailerFunc(sendMail),
+   		// Called on email sign-up, with the confirmed address.
+   		// Passkey sign-up calls authroutes.Config.NewUser instead.
    		NewUser: func(context.Context, password.NewUser) (auth.UserID, error) {
    			// Create the row in your users table and store this ID in it:
    			// every session names the user by it.
@@ -85,15 +91,23 @@ For an app in another language, see [Not a Go app? Run the server and use the SD
    }
 
    // sendMail queues m with your email provider and returns at once. Show
-   // m.Code.Reveal(), the typed code, in large type, say how long it works
-   // with m.ValidFor(), and add the link m.Link.Reveal() (set
-   // password.Config.Links). Never log either.
+   // m.Code.Reveal(), the typed code, in large type, with m.CodePurpose()
+   // and password.NeverShare beside it, say how long it works with
+   // m.ValidFor(), and add the link m.Link.Reveal() (set
+   // password.Config.Links). Never log either. A notice, such as
+   // MessageAccountExists when someone signs up with a taken address,
+   // has no code, and CodePurpose() is empty: write a short message for
+   // each m.Kind instead.
    func sendMail(ctx context.Context, m password.Message) error {
    	return errors.New("sendMail: connect your email provider")
    }
    ```
 
    Email and password sign-in is on unless you set `authroutes.Config{PasskeyOnly: true}` instead of `Passwords`; `Mount` panics unless exactly one is set. `RPID` is the host name without a port: `localhost` locally, `app.example.com` in production. `origin` includes the scheme and port.
+
+   There are two sign-up hooks, one for each way to sign up. `password.Config.NewUser` runs when someone confirms an email sign-up, and gets the address. `authroutes.Config.NewUser` runs when someone signs up with a passkey, and gets only the name they typed; its default makes a random ID. If your users table needs an email address, set `methods: 'password'` on the elements in step 3, so nobody signs up with a passkey alone. People can add a passkey after they sign in.
+
+   The typed code in a sign-up or reset email works only in the browser that started the flow, which holds a binding cookie. To test sign-up with `curl`, keep cookies between requests with `-c` and `-b`, or use the link code, which works anywhere.
 
    Keep `go svc.Run(ctx)`: until it seals an audit event, a change to that event is undetectable, and `svc.VerifyAudit` covers only sealed events. `svc.UnsealedAudit` counts the rest. `auth.WithLogger` also configures `authhttp`'s logging; pass `authhttp.WithLogger` to `NewMux` only to log `authhttp` somewhere else. An error from `auth.New`, `passkey.New`, `password.New`, or `mux.Check` is a setup error: its message names the field and the fix, so return or log it as it is, and never pass it to `auth.Describe`.
 
@@ -104,7 +118,9 @@ For an app in another language, see [Not a Go app? Run the server and use the SD
    <tensile-sign-up redirect="/"></tensile-sign-up>
    <script type="module">
      import { configure } from '/auth/client/elements/index.js'
-     configure({ appName: 'Acme', theme: 'auto' }) // with PasskeyOnly, add methods: 'passkey'
+     // With PasskeyOnly, add methods: 'passkey'. If your users table needs
+     // an email address, add methods: 'password'.
+     configure({ appName: 'Acme', theme: 'auto' })
    </script>
    ```
 
@@ -207,7 +223,7 @@ To move every person to another install, another store, or another product, or t
 
 - TOTP and recovery codes: pass `TOTP` and `Recovery` to `authroutes.Config`. The client answers `needs_factor`; finish with `auth.verifyTOTP(code)`.
 - Email and password pages: `auth.signInWithPassword({email, password})`, `auth.signUpWithPassword({email, password})`, `auth.forgotPassword(email)`, and on the pages your links open, `auth.confirmEmail()` and `auth.resetPassword({password})`. Both read the code from the link's `#code=…` fragment; to pass it yourself, use an object: `auth.confirmEmail({code})`, never `auth.confirmEmail(code)`. Use `<input type="password">` and allow paste. To refuse breached passwords, set `password.Config.Breached` to `pwned.New(pwned.Options{})`.
-- Your users table: set `authroutes.Config.NewUser` to create the row and return its ID, and store that ID in the row; `p.User` is that ID. Set `Scopes` to give sessions their scopes.
+- Your users table: set both sign-up hooks to create the row and return its ID, and store that ID in the row; `p.User` is that ID. `password.Config.NewUser` runs on email sign-up, and `authroutes.Config.NewUser` on passkey sign-up. Set `Scopes` to give sessions their scopes.
 - SQLite: `sqlitestore.Open(ctx, "auth.db")`. It uses the `ncruces/go-sqlite3` driver (`sqlite3`). An app that also uses `modernc.org/sqlite` works, but use `sqlitestore.DSN` only for the store's database.
 - Tokens and agents: `svc.CreatePAT`, `svc.CreateAgent`, and `svc.Delegate`. A delegated token gets only scopes that both the parent and `AgentSpec.Scopes` allow. For approvals, see [Agents asking for approval](#agents-asking-for-approval).
 - MCP: register the MCP route beside the `authhttp.Mux` on a parent `http.ServeMux` (`protector.Register(root, "/mcp", server, nil)`, then `root.Handle("/", mux)`). Behind the Mux, MCP tokens get 401 unless `authhttp.WithResource(uri)` lists the MCP resource, which also lets them call your routes. MCP clients use the authorization code flow: the device flow refuses `resource` with `invalid_target`.
