@@ -24,7 +24,7 @@ The project has no external audit and no paid OpenID certification. The `conform
 
 ## Cut a release
 
-1. Open a pull request titled `docs: prepare vX.Y.Z` that updates the ASVS self-assessment and turns the `Unreleased` section of `CHANGELOG.md` into `## X.Y.Z - YYYY-MM-DD`, with an empty `Unreleased` heading above it. Squash-merge it after CI passes.
+1. Open a pull request titled `docs: prepare vX.Y.Z` that updates the ASVS self-assessment, turns the `Unreleased` section of `CHANGELOG.md` into `## X.Y.Z - YYYY-MM-DD` with an empty `Unreleased` heading above it, and sets the npm packages to `X.Y.Z` as [The npm packages](#the-npm-packages) describes. The `release` workflow refuses a tag whose version differs from either `package.json`. Squash-merge it after CI passes.
 
 1. Update your local `main` to the merged commit:
 
