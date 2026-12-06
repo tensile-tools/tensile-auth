@@ -97,8 +97,10 @@ type AuthorizationRequest struct {
 	// for a request without a resource.
 	Resource     string
 	ResourceName string
-	// Scopes the application asks for. The user's session must hold them,
-	// except the OpenID Connect scopes; approval grants those it holds.
+	// Scopes the application asks for. Approval grants only those the
+	// approving session holds, and the OpenID Connect scopes: show
+	// [AuthorizationRequest.Grantable] and [AuthorizationRequest.Withheld]
+	// on the consent page, not Scopes.
 	Scopes []string
 	// Warnings are messages the consent page must show above the approve
 	// button: WarningLoopback when the approval goes to a loopback
@@ -109,6 +111,26 @@ type AuthorizationRequest struct {
 	ExpiresAt time.Time
 
 	req *pendingRequest
+}
+
+// Grantable returns the scopes that approving as who grants: those of
+// Scopes that who's session holds, and the OpenID Connect scopes.
+func (r *AuthorizationRequest) Grantable(who auth.Principal) []string {
+	return grantable(r.Scopes, who)
+}
+
+// Withheld returns the scopes the application asks for that approving as
+// who doesn't grant, because who's session doesn't hold them. Show them
+// on the consent page, so the person knows the application gets less
+// than it asked for.
+func (r *AuthorizationRequest) Withheld(who auth.Principal) []string {
+	out := []string{}
+	for _, s := range r.Scopes {
+		if !isProtocolScope(s) && !who.Has(s) {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // LoginRequired reports whether who must sign in again before approving,
