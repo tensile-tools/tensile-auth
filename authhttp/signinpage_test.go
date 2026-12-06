@@ -130,7 +130,10 @@ func TestASignedInPersonSeesTheApprovalPage(t *testing.T) {
 
 func TestSafeReturnToAcceptsOnlyRelativePaths(t *testing.T) {
 	t.Parallel()
-	for _, good := range []string{"/", "/approve/apr_abc", "/login/device?user_code=ABCD-EFGH", "/a/b?x=1&y=%2F%2Fevil"} {
+	for _, good := range []string{
+		"/", "/approve/apr_abc", "/login/device?user_code=ABCD-EFGH", "/a/b?x=1&y=%2F%2Fevil",
+		"/a/...", "/a/.b/c", "/a/b..", "/a?next=/.//evil.example",
+	} {
 		if got, ok := authhttp.SafeReturnTo(good); !ok || got != good {
 			t.Errorf("SafeReturnTo(%q) = %q, %v; want it kept", good, got, ok)
 		}
@@ -143,6 +146,10 @@ func TestSafeReturnToAcceptsOnlyRelativePaths(t *testing.T) {
 		"/%0d%0aLocation:%20https://evil.example", "/approve\r\nLocation: https://evil.example",
 		"/approve\tx", "/approve x", "/\x00", "/approve#frag",
 		"/" + strings.Repeat("a", 2048),
+		// Dot segments that resolve to a path starting with "//".
+		"/.//evil.example", "/x/..//evil.example/a", "/%2e//evil.example", "/%2E%2E//evil.example",
+		"/x/%2e%2e//evil.example", "/x/%2E.//evil.example", "/x/..%2F%2Fevil.example", "/x/%252e%252e//evil.example",
+		"/.", "/..", "/a/./b", "/a/../b", "/a/.?x=1",
 	} {
 		if got, ok := authhttp.SafeReturnTo(bad); ok || got != "" {
 			t.Errorf("SafeReturnTo(%q) = %q, %v; want it refused", bad, got, ok)
@@ -155,7 +162,10 @@ func TestTheSignInRedirectNeverPointsOffTheOrigin(t *testing.T) {
 	h := signInFixture(t, nil, authhttp.WithApprovalURL("/approve/"), authhttp.WithSignInPage("/signin"))
 	// A path that would be an open redirect if it were echoed: the
 	// cleaned request path keeps one leading slash.
-	for _, target := range []string{"/approve//evil.example", "/approve/%2F%2Fevil.example", `/approve/\evil.example`} {
+	for _, target := range []string{
+		"/approve//evil.example", "/approve/%2F%2Fevil.example", `/approve/\evil.example`,
+		"/approve/.//evil.example", "/approve/x/..//evil.example", "/approve/%2e//evil.example",
+	} {
 		w := browserGet(h, target)
 		loc, err := url.Parse(w.Header().Get("Location"))
 		if err != nil {

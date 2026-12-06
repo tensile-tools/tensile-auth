@@ -77,7 +77,10 @@ test('the QR code matches the reference encoder', () => {
 })
 
 test('return_to accepts only a relative path on this origin', () => {
-  for (const good of ['/', '/approve/apr_abc', '/login/device?user_code=ABCD-EFGH', '/a/b?x=1&y=%2F%2Fevil']) {
+  for (const good of [
+    '/', '/approve/apr_abc', '/login/device?user_code=ABCD-EFGH', '/a/b?x=1&y=%2F%2Fevil',
+    '/a/...', '/a/.b/c', '/a/b..', '/a?next=/.//evil.example',
+  ]) {
     assert.equal(safeReturnTo(good), good, good)
   }
   for (const bad of [
@@ -87,6 +90,10 @@ test('return_to accepts only a relative path on this origin', () => {
     'https://evil.example/', 'http://app.example/approve', 'javascript:alert(1)', 'data:text/html,x',
     '/%2F%2Fevil.example', '/%5Cevil.example', '/%0d%0aLocation:%20https://evil.example', '/approve\r\nx',
     '/approve\tx', '/approve x', '/\u0000', '/approve#frag', '/%E0%A4%A', '/' + 'a'.repeat(2048),
+    // Dot segments that resolve to a path starting with "//".
+    '/.//evil.example', '/x/..//evil.example/a', '/%2e//evil.example', '/%2E%2E//evil.example',
+    '/x/%2e%2e//evil.example', '/x/%2E.//evil.example', '/x/..%2F%2Fevil.example', '/x/%252e%252e//evil.example',
+    '/.', '/..', '/a/./b', '/a/../b', '/a/.?x=1',
   ]) {
     assert.equal(safeReturnTo(bad), undefined, JSON.stringify(bad))
   }
@@ -97,9 +104,11 @@ test('return_to comes from the query, and links carry it on', () => {
   assert.equal(returnToFrom('?return_to=%2Fapprove%2Fapr_abc'), '/approve/apr_abc')
   assert.equal(returnToFrom('?return_to=https%3A%2F%2Fevil.example'), undefined)
   assert.equal(returnToFrom('?return_to=%2F%2Fevil.example'), undefined)
+  assert.equal(returnToFrom('?return_to=%2F.%2F%2Fevil.example'), undefined)
   assert.equal(returnToFrom(''), undefined)
   assert.equal(withReturnTo('https://app.example/signin', '/approve/apr_abc'), 'https://app.example/signin?return_to=%2Fapprove%2Fapr_abc')
   assert.equal(withReturnTo('https://app.example/signin?x=1', '/a?b=c'), 'https://app.example/signin?x=1&return_to=%2Fa%3Fb%3Dc')
   assert.equal(withReturnTo('https://app.example/signin', undefined), 'https://app.example/signin')
   assert.equal(withReturnTo('https://app.example/signin', '//evil.example'), 'https://app.example/signin')
+  assert.equal(withReturnTo('https://app.example/signin', '/x/..//evil.example'), 'https://app.example/signin')
 })

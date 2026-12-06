@@ -185,7 +185,7 @@ The prompt says "You're signed out. Sign in to continue." with "Sign in with pas
 - When the session ends, by sign-out, expiry, or a revocation in any tab, every element that shows the person's data or secrets drops it at once. It fetches nothing until the next sign-in, and then loads once. `<tensile-wasnt-me>` hides instead.
 - The elements never see a session token: the client keeps sessions in `HttpOnly` cookies.
 - `redirect`, `sign-up-href`, and `sign-in-href` are followed only when they are on the page's own origin.
-- `return_to` is followed only when it is a relative path on the page's own origin: one leading `/` that isn't followed by `/` or `\`, with no scheme, host, fragment, backslash, space, or control character, and at most 2,048 characters. `authhttp.SafeReturnTo` applies the same rule on the server.
+- `return_to` is followed only when it is a relative path on the page's own origin: one leading `/` that isn't followed by `/` or `\`, with no scheme, host, fragment, backslash, space, or control character, no `.` or `..` segment, plain or percent-encoded, and at most 2,048 characters. `authhttp.SafeReturnTo` applies the same rule on the server.
 - The styles are constructed style sheets, so the elements work under a Content-Security-Policy without `'unsafe-inline'`.
 
 ## Testing

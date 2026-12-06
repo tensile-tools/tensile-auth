@@ -39,9 +39,12 @@ func WithSignInPage(signIn string, pages ...string) Option {
 // SafeReturnTo returns s when a sign-in page may send the browser to it
 // after sign-in, and false for anything else. Only a path on the same
 // origin passes: it starts with one "/", has no scheme, host, or
-// fragment, no backslash, no space or control character, and is at most
-// 2048 bytes. "//evil.example" and "/\evil.example" fail, because
-// browsers read both as another host.
+// fragment, no backslash, no space or control character, no "." or ".."
+// segment, plain or percent-encoded, and is at most 2048 bytes.
+// "//evil.example" and "/\evil.example" fail, because browsers read both
+// as another host. "/.//evil.example" and "/x/..//evil.example" fail,
+// because a URL parser removes the dot segments and leaves a path that
+// starts with "//".
 func SafeReturnTo(s string) (string, bool) {
 	if !plainPath(s) {
 		return "", false
@@ -55,7 +58,25 @@ func SafeReturnTo(s string) (string, bool) {
 	if strings.HasPrefix(u.Path, "//") || strings.HasPrefix(u.Path, "/\\") || strings.ContainsAny(u.Path, "\\\r\n") {
 		return "", false
 	}
+	// A dot segment, in the raw or the decoded path, is removed when the
+	// path is resolved, so "/.//evil.example" resolves to "//evil.example".
+	raw, _, _ := strings.Cut(s, "?")
+	if hasDotSegment(raw) || hasDotSegment(u.Path) {
+		return "", false
+	}
 	return s, true
+}
+
+// hasDotSegment reports whether p has a "." or ".." segment, where "%2e"
+// and "%2E" count as ".".
+func hasDotSegment(p string) bool {
+	for seg := range strings.SplitSeq(p, "/") {
+		switch strings.ReplaceAll(strings.ToLower(seg), "%2e", ".") {
+		case ".", "..":
+			return true
+		}
+	}
+	return false
 }
 
 // plainPath reports whether s is at most 2048 bytes, starts with one "/"
