@@ -365,6 +365,87 @@ Don't register `/mcp` behind the Mux. The Mux authenticates every request and re
 
 MCP clients get tokens with the authorization code flow and PKCE. The device flow doesn't issue tokens for a resource: a device authorization request with `resource` gets `invalid_target`. See `examples/mcpserver`.
 
+### A TypeScript MCP server
+
+`mcpauth` is a Go package. An MCP server in a Node, Bun, or Deno app that runs on `tensile-auth-server` does its three jobs itself, with `@tensile-tools/auth`:
+
+- **Serve the Protected Resource Metadata** (RFC 9728) at `/.well-known/oauth-protected-resource` followed by the MCP path, for example `/.well-known/oauth-protected-resource/mcp`. The server doesn't serve this document: through the proxy, that path answers 404.
+- **Answer 401 with a challenge** that names the metadata: `WWW-Authenticate: Bearer resource_metadata="…"`. MCP clients start their sign-in from it. The server's own 401 carries no `resource_metadata`.
+- **Check each request with the token's audience.** Call the core client's `check` with `resource` set to the MCP server's canonical URI. Without `resource`, `/v1/check` refuses every token bound to a resource with 401. The adapters' `need` and `authenticate` take no `resource`, so call `check` directly.
+
+`/v1/check` with `resource` refuses a token bound to another resource, but it still accepts a credential bound to none, such as a session cookie, a personal access token, or an agent's token. Its principal doesn't say which resource a token is for, so the route also refuses any principal whose `kind` isn't `oauth`.
+
+Configure the server with the resource, and give sessions the scopes that tokens for it need, because a token gets only scopes the approving session holds. Resources come only from the TOML file; with the image, mount it at `/etc/tensile-auth/config.toml`:
+
+```toml
+[oauth]
+enabled = true
+
+[[oauth.resources]]
+uri = "http://localhost:3000/mcp"
+name = "Notes"
+scopes = ["notes:read"]
+
+[sessions]
+default_scopes = ["notes:read"]
+```
+
+For local development, the resource may use `http://` on a loopback host, such as `http://localhost:3000/mcp`. Server 0.4.1 refuses an `http://` resource at startup; later releases accept it on a loopback host. Every other resource uses `https://`. The MCP server's origin must also be in `origins`, because `/v1/check` refuses a request URL on any other origin.
+
+The issuer defaults to the first origin, so the app's proxy forwards `/login/oauth/` and `/.well-known/` to the server, and the app serves the consent page; see [OAuth](server.md#oauth). A Hono app looks like this:
+
+```ts
+import { Hono } from 'hono'
+import { credentialOf, problemResponse, requestInfo, TensileError, unavailable } from '@tensile-tools/auth'
+import { tensile, type TensileEnv } from '@tensile-tools/auth/hono'
+import { serveMcp } from './mcp-server.ts' // your MCP server's Streamable HTTP transport
+
+const origin = 'http://localhost:3000'  // the first origin in the server's origins
+const resource = `${origin}/mcp`        // the uri in [[oauth.resources]]
+const metadata = `${origin}/.well-known/oauth-protected-resource/mcp`
+const scopes = ['notes:read']
+
+const auth = tensile({ url: process.env.TENSILE_AUTH_URL!, appKey: process.env.TENSILE_AUTH_APP_KEY! })
+const app = new Hono<TensileEnv>()
+
+// The metadata route comes before the /.well-known/ proxy, which would answer it with 404.
+app.get('/.well-known/oauth-protected-resource/mcp', c => c.json({
+  resource, authorization_servers: [origin], scopes_supported: scopes, bearer_methods_supported: ['header'],
+}))
+app.all('/.well-known/*', auth.proxy({ wellKnown: true }))
+app.all('/login/oauth/*', auth.proxy({ oauth: true }))
+app.all('/auth/*', auth.proxy())
+
+function challenge(status: 401 | 403, error?: string): Response {
+  const params = [`resource_metadata="${metadata}"`, `scope="${scopes.join(' ')}"`]
+  if (error) params.push(`error="${error}"`)
+  return new Response(null, { status, headers: { 'www-authenticate': `Bearer ${params.join(', ')}`, 'cache-control': 'no-store' } })
+}
+
+app.all('/mcp', async c => {
+  if (!c.req.header('authorization')) return challenge(401)
+  let r
+  try {
+    r = await auth.client.check({
+      credential: credentialOf(c.req.raw)!,
+      request: requestInfo(c.req.raw),
+      need: { action: 'mcp.call', scopes },
+      resource,
+    })
+  } catch (err) {
+    if (err instanceof TensileError) return problemResponse(unavailable) // 503, never 401
+    throw err
+  }
+  if (!r.allowed) return r.problem.code === 'scope_missing' ? challenge(403, 'insufficient_scope') : challenge(401, 'invalid_token')
+  if (r.principal.kind !== 'oauth') return challenge(401, 'invalid_token')
+  return serveMcp(c.req.raw, r.principal) // r.principal.user is the person the client acts for
+})
+
+export default app
+```
+
+Revoking the client's grant stops its next request, because each request runs `check`; see [OAuth grants](#oauth-grants).
+
 ## 10. The browser client
 
 ```ts

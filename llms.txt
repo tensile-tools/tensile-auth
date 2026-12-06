@@ -53,6 +53,7 @@ The full list is the skill's [Don't](skills/tensile-auth/SKILL.md#dont) section.
 
 - [`@tensile-tools/auth`](sdk/README.md): `check` against `POST /v1/check`, waiting for an approval with `approvalWait`, acting for a person, webhooks, the proxy, and the check cache
 - Adapters: [Next.js](sdk/next/README.md), [Express](sdk/express/README.md), and [Hono](sdk/hono/README.md)
+- [A TypeScript MCP server](docs/guide.md#a-typescript-mcp-server): serve the Protected Resource Metadata and the 401 `resource_metadata` challenge yourself, and check each request with `check({..., resource})`, which the adapters' `need` doesn't take
 - [Next.js example](sdk/examples/next/README.md): a complete app
 
 ## Export and import
