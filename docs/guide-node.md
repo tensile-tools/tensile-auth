@@ -1,6 +1,6 @@
 # Node integration guide
 
-This guide takes a Next.js app from `npm install` to passkey sign-in, a page that needs a recent proof, an agent with its own token, and an action the agent can take only after its person approves it. Steps 1 to 6 give you a working sign-in, and take about 15 minutes. Express and Hono apps use the same server and the same calls; see [Express and Hono](#express-and-hono).
+This guide takes a Next.js app from `npm install` to passkey sign-in, a page that needs a recent proof, an agent with its own token, and an action the agent can take only after its person approves it. Steps 1 to 6 give you a working sign-in, and take about 15 minutes. Hono apps, on Node, Bun, or Deno, and Express apps use the same server and the same calls; see [Hono and Express](#hono-and-express).
 
 The app never sees a password or a passkey. The tensile-auth server holds them, and the app does two things with `@tensile-tools/auth`:
 
@@ -348,19 +348,105 @@ An approval lasts 5 minutes. For an agent that runs in the background, set `appr
 
 The route holds a retry for up to `approvalWait` seconds: 50 by default under `next start` or `next dev`, below the common 60-second proxy idle timeout. On Vercel and other serverless platforms it defaults to 0, and the refusal has no `wait_hint`: the agent retries after `Retry-After` instead. To wait there, pass `{ wait: 25 }` as a fourth argument to `auth.approvable`, and `export const maxDuration = 30` from the route file; keep `maxDuration` at least the wait plus 5 seconds. See [wait for an approval](../sdk/README.md#wait-for-an-approval).
 
-## Express and Hono
+## Hono and Express
 
-The same server and app key work with the Express and Hono adapters:
+A Hono app, on Node, Bun, or Deno, or an Express app on Node, uses the same server, app key, and browser routes as the Next.js app. Step 1 is the same. The other steps differ in these ways:
+
+| Step | Next.js | Hono | Express |
+|---|---|---|---|
+| 2. Install | `@tensile-tools/auth` | `@tensile-tools/auth` and `hono`, and `@hono/node-server` on Node | `@tensile-tools/auth` and `express` |
+| 3. Configure | `tensile` from `@tensile-tools/auth/next`, with `signIn` and `stepUp` | `tensile` from `@tensile-tools/auth/hono`, without `signIn` and `stepUp` | `tensile` from `@tensile-tools/auth/express`, without `signIn` and `stepUp` |
+| 4. Proxy the browser routes | `app/auth/[...path]/route.ts` | `app.all('/auth/*', auth.proxy())` | `app.use(auth.proxy())`, before any body parser |
+| 5. Add `gate` | `proxy.ts` | No `gate`: each route's middleware checks it and copies rotated cookies | No `gate`, as for Hono |
+| 6. Protect a route | `auth.require(need)`, which sends a signed-out visitor to `signIn` | `auth.need(need)`, which answers the server's problem, for example 401 when signed out. For a page, use `auth.authenticate()` and redirect yourself | `auth.need(need)` and `auth.authenticate()`, as for Hono |
+| 8. Act for the person | `auth.as(await auth.subject())` | `auth.as(c)` | `auth.as(req)` |
+| 9. Approvals | `auth.approvable(need, describe, handler)` | `auth.approvable(need, describe)` as middleware | `auth.approvable(need, describe)` as middleware |
+
+The sign-in and sign-up pages work as in step 6: each renders an element and loads `/auth/client/elements/index.js`, which the proxy forwards to the server. Add `@tensile-tools/auth-client` only when your own browser code calls the client, for example for the step-up button in step 7 or a React app.
+
+### A complete Hono app
+
+1. Install the SDK and Hono. With Bun, run `bun add @tensile-tools/auth hono`. With Deno, run `deno add npm:@tensile-tools/auth npm:hono`. With Node, run `npm install @tensile-tools/auth hono @hono/node-server`.
+
+2. Put the server's URL and the app key from step 1 in `.env`:
+
+   ```sh
+   TENSILE_AUTH_URL=http://localhost:8080
+   TENSILE_AUTH_APP_KEY=tsx_...
+   ```
+
+3. Copy `nextPath` from step 6 into `next-path.ts`, and write the app:
+
+   ```ts
+   // server.ts
+   import { Hono } from 'hono'
+   import { html } from 'hono/html'
+   import { tensile, type TensileEnv } from '@tensile-tools/auth/hono'
+   import { nextPath } from './next-path.ts'
+
+   const auth = tensile({ url: process.env.TENSILE_AUTH_URL!, appKey: process.env.TENSILE_AUTH_APP_KEY! })
+   const app = new Hono<TensileEnv>()
+
+   // The browser routes, the elements, and the pages that email links open.
+   app.all('/auth/*', auth.proxy())
+
+   app.get('/sign-in', c => {
+     const next = nextPath(c.req.query('next'))
+     return c.html(html`<!doctype html><meta charset="utf-8"><title>Sign in</title>
+       <tensile-sign-in app-name="My app" methods="passkey" redirect="${next}"
+         sign-up-href="/sign-up?next=${encodeURIComponent(next)}"></tensile-sign-in>
+       <script type="module" src="/auth/client/elements/index.js"></script>`)
+   })
+
+   app.get('/sign-up', c => {
+     const next = nextPath(c.req.query('next'))
+     return c.html(html`<!doctype html><meta charset="utf-8"><title>Sign up</title>
+       <tensile-sign-up app-name="My app" methods="passkey" redirect="${next}"
+         sign-in-href="/sign-in?next=${encodeURIComponent(next)}"></tensile-sign-up>
+       <script type="module" src="/auth/client/elements/index.js"></script>`)
+   })
+
+   // A page: a visitor who isn't signed in goes to the sign-in page.
+   app.get('/settings', auth.authenticate(), c => {
+     const p = c.get('principal')
+     if (p?.kind !== 'human') return c.redirect(`/sign-in?next=${encodeURIComponent(c.req.path)}`)
+     return c.html(html`<!doctype html><meta charset="utf-8"><title>Settings</title>
+       <h1>Settings</h1><p>Signed in as ${p.user}</p>`)
+   })
+
+   // An API route: anyone else gets the server's problem, for example 401 when signed out.
+   app.get('/api/me', auth.need({ action: 'me.read', human: true }), c => c.json({ user: c.get('principal')!.user }))
+
+   export default app
+   ```
+
+   `hono/html` escapes each value it inserts, so `next` can't add markup.
+
+4. Start the app on port 3000, the origin you gave the server:
+
+   - **Bun.** Run `bun run server.ts`. Bun reads `.env` and serves the default export on port 3000.
+   - **Deno.** Run `deno serve --env-file --allow-net --allow-env --port 3000 server.ts`.
+   - **Node.** Replace `export default app` with `serve({ fetch: app.fetch, port: 3000 })`, imported from `@hono/node-server`, and run `node --env-file=.env server.ts`.
+
+5. Open `http://localhost:3000/settings`. It sends you to the sign-in page; sign up with a passkey, and the settings page shows your user ID.
+
+The Hono adapter's tests run on Node and Deno, not on Bun. Under Bun and `@hono/node-server`, the adapter reads the client's address from the socket; see [the client's address](../sdk/hono/README.md#the-clients-address).
+
+### Express
 
 ```ts
+import express from 'express'
 import { tensile } from '@tensile-tools/auth/express'
+
 const auth = tensile({ url: process.env.TENSILE_AUTH_URL!, appKey: process.env.TENSILE_AUTH_APP_KEY! })
+const app = express()
 
 app.use(auth.proxy()) // before any body parser
-app.get('/settings', auth.need({ action: 'settings.view', human: true }), (req, res) => res.json({ user: req.principal!.user }))
+app.get('/api/me', auth.need({ action: 'me.read', human: true }), (req, res) => res.json({ user: req.principal!.user }))
+app.listen(3000)
 ```
 
-Hono mounts the proxy with `app.all('/auth/*', auth.proxy())`, and reads the principal with `c.get('principal')`. Each adapter's README lists its calls: [Express](../sdk/express/README.md), [Hono](../sdk/hono/README.md), and [Next.js](../sdk/next/README.md).
+Each adapter's README lists its calls: [Hono](../sdk/hono/README.md), [Express](../sdk/express/README.md), and [Next.js](../sdk/next/README.md).
 
 ## Before you deploy
 
