@@ -55,20 +55,22 @@ func writeConsentError(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 type authorizationJSON struct {
-	ID            string    `json:"id"`
-	Client        string    `json:"client"`
-	ClientName    string    `json:"client_name"`
-	ClientKind    string    `json:"client_kind"`
-	ClientHost    string    `json:"client_host,omitempty"`
-	RedirectURI   string    `json:"redirect_uri"`
-	RedirectHost  string    `json:"redirect_host"`
-	Resource      string    `json:"resource,omitempty"`
-	ResourceName  string    `json:"resource_name,omitempty"`
-	Scopes        []string  `json:"scopes"`
-	Warnings      []string  `json:"warnings"`
-	LoginRequired bool      `json:"login_required"`
-	CreatedAt     time.Time `json:"created_at"`
-	ExpiresAt     time.Time `json:"expires_at"`
+	ID             string    `json:"id"`
+	Client         string    `json:"client"`
+	ClientName     string    `json:"client_name"`
+	ClientKind     string    `json:"client_kind"`
+	ClientHost     string    `json:"client_host,omitempty"`
+	RedirectURI    string    `json:"redirect_uri"`
+	RedirectHost   string    `json:"redirect_host"`
+	Resource       string    `json:"resource,omitempty"`
+	ResourceName   string    `json:"resource_name,omitempty"`
+	Scopes         []string  `json:"scopes"`
+	GrantedScopes  []string  `json:"granted_scopes"`
+	WithheldScopes []string  `json:"withheld_scopes"`
+	Warnings       []string  `json:"warnings"`
+	LoginRequired  bool      `json:"login_required"`
+	CreatedAt      time.Time `json:"created_at"`
+	ExpiresAt      time.Time `json:"expires_at"`
 }
 
 func (c *consent) request(w http.ResponseWriter, r *http.Request, p auth.Principal) {
@@ -80,7 +82,8 @@ func (c *consent) request(w http.ResponseWriter, r *http.Request, p auth.Princip
 	writeV1(w, http.StatusOK, authorizationJSON{
 		ID: a.ID, Client: a.Client, ClientName: a.ClientName, ClientKind: string(a.ClientKind), ClientHost: a.ClientHost,
 		RedirectURI: a.RedirectURI, RedirectHost: a.RedirectHost, Resource: a.Resource, ResourceName: a.ResourceName,
-		Scopes: nonNilStrings(a.Scopes), Warnings: nonNilStrings(a.Warnings), LoginRequired: a.LoginRequired(p, c.now()),
+		Scopes: nonNilStrings(a.Scopes), GrantedScopes: nonNilStrings(a.Grantable(p)), WithheldScopes: nonNilStrings(a.Withheld(p)),
+		Warnings: nonNilStrings(a.Warnings), LoginRequired: a.LoginRequired(p, c.now()),
 		CreatedAt: a.CreatedAt, ExpiresAt: a.ExpiresAt,
 	})
 }

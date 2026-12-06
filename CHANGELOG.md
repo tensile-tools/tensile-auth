@@ -7,6 +7,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). V
 ### Fixed
 
 - **The server accepts an MCP resource on localhost over http.** `[[oauth.resources]]` refused any `uri` that wasn't `https://`, though the OAuth provider and the MCP guide accept `http://` on a loopback host for development, so running an MCP server on a laptop needed local TLS. The server checks a resource with the provider's own rule.
+- **The consent page can show what approval grants.** `GET /auth/oauth/requests/{id}` listed every scope the app asked for, but approval grants only those the person's session holds, so a person could approve scopes the token never carried. The response adds `granted_scopes` and `withheld_scopes`, and `oauth.AuthorizationRequest` adds `Grantable` and `Withheld`.
 
 ## 0.4.1 - 2026-12-06
 

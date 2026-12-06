@@ -248,7 +248,12 @@ export interface AuthorizationView {
   redirect_host: string
   resource?: string
   resource_name?: string
+  /** Every scope the app asks for. Show `granted_scopes` and `withheld_scopes` instead. */
   scopes: string[]
+  /** The scopes that approving grants: those the person's session holds, and the OpenID Connect scopes. */
+  granted_scopes: string[]
+  /** The scopes the app asks for that the person's session doesn't hold. Approving doesn't grant them; say so on the consent page. */
+  withheld_scopes: string[]
   /** Warnings to show next to the approve button. */
   warnings: string[]
   /** The app asked for a fresh sign-in; approving fails with `login_required` until the person signs in again. */

@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -228,6 +229,35 @@ func TestConsentRoutesMatchTheirDocument(t *testing.T) {
 		op, ok := doc.Paths[path][strings.ToLower(method)]
 		if !ok || op.Action != r.action || len(op.Security) != 1 {
 			t.Errorf("%s: documented as %+v, want action %s with the session cookie", r.pattern, op, r.action)
+		}
+	}
+}
+
+// The consent page learns which scopes approving grants and which it
+// withholds, so it never promises a scope the token won't carry.
+func TestConsentShowsGrantedAndWithheldScopes(t *testing.T) {
+	t.Parallel()
+	s := newV1ServerWith(t, testProvider(t))
+	ctx := t.Context()
+	id := startAuthorization(t, s.a.provider)
+	for _, tc := range []struct {
+		held              []string
+		granted, withheld []string
+	}{
+		{nil, []string{"openid"}, []string{"repo:read"}},
+		{[]string{"repo:read"}, []string{"openid", "repo:read"}, []string{}},
+	} {
+		tok, _, err := s.a.svc.StartSession(ctx, "usr_ada", auth.StartOptions{Scopes: tc.held})
+		if err != nil {
+			t.Fatal(err)
+		}
+		status, body := s.sendAs(t, "GET", "/auth/oauth/requests/"+id, tok.Reveal(), "")
+		var got authorizationJSON
+		if status != http.StatusOK || json.Unmarshal(body, &got) != nil {
+			t.Fatalf("holding %v: %d %s", tc.held, status, body)
+		}
+		if !slices.Equal(got.GrantedScopes, tc.granted) || !slices.Equal(got.WithheldScopes, tc.withheld) {
+			t.Errorf("holding %v: granted %v, withheld %v; want %v and %v", tc.held, got.GrantedScopes, got.WithheldScopes, tc.granted, tc.withheld)
 		}
 	}
 }
