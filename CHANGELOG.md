@@ -4,6 +4,23 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). V
 
 ## Unreleased
 
+## 0.4.1 - 2026-12-06
+
+The 0.4.0 library, published to npm, and a release workflow that publishes only after its gates pass.
+
+The Go module is the same as 0.4.0. The npm packages `@tensile-tools/auth-client` and `@tensile-tools/auth` 0.4.0 were never published, because the release workflow's publish step failed, so 0.4.1 is the first npm release with the 0.4.0 changes listed below.
+
+### Fixed
+
+- **The release workflow publishes the npm packages.** `npm publish` read the tarball path `npm/tensile-tools-auth-client-0.4.0.tgz` as the GitHub repository `npm/tensile-tools-auth-client-0.4.0.tgz` and failed before publishing anything. `scripts/npm-publish.sh` holds the publish step, passes paths that start with `./`, and the `release-dry-run` job in CI runs it with `--dry-run` on every change to the packages.
+- **The image and npm packages are published only after fuzzing and the OpenID conformance suite pass.** They ran as separate workflows on the tag, so a reviewer could approve the release before they finished. The `release` workflow runs both as jobs, and the `release` and `npm-release` environments ask for approval only after both pass.
+- **The tag's fuzz run finishes.** 23 targets at 5 minutes each took longer than the job's 90-minute limit. The targets run in 6 parallel shards, about 25 minutes in all, and a check fails unless the shards ran every target.
+- **A fuzz target that hits Go's fuzz coordinator deadline without a failing input runs once more.** `FuzzAuthenticate` failed on 0.4.0 with "context deadline exceeded" at the end of its fuzz time and wrote no input. Every other failure, and a second failure, still fails the run.
+
+### Added
+
+- **`just release-check vX.Y.Z`** checks a release on the maintainer's machine before tagging: the version in every file, the commit, `just ci`, the npm dry run, the image smoke test, every fuzz target, and the OpenID conformance suite. See `docs/RELEASING.md`.
+
 ## 0.4.0 - 2026-12-06
 
 Post-quantum exports and audit logs that don't name the people in them.
