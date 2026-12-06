@@ -156,7 +156,7 @@ export default async function Settings() {
 }
 ```
 
-Follow `docs/guide-node.md` step by step: it starts the server with `migrate`, `app-key create`, and `serve`, adds `auth.gate` in `proxy.ts`, and covers step-up, agents, and approvals. `tensile-auth-server dev` serves no `/v1/` API, so the SDK can't use it. Express and Hono use `@tensile-tools/auth/express` and `@tensile-tools/auth/hono` with the same server. Operators read `docs/server.md`.
+Follow `docs/guide-node.md` step by step: it starts the server from its Docker image, creates an app key with `app-key create`, adds `auth.gate` in `proxy.ts`, and covers step-up, agents, and approvals. `tensile-auth-server dev` serves no `/v1/` API, so the SDK can't use it. Express and Hono use `@tensile-tools/auth/express` and `@tensile-tools/auth/hono` with the same server. Operators read `docs/server.md`.
 
 ## Protect your routes
 

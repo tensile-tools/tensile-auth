@@ -177,6 +177,28 @@ To confirm once for one purpose only, step up with `svc.Elevate(ctx, principal, 
 - `svc.RevokeOwn(ctx, principal, id)` and `svc.RevokeOwnAgent` end one of the person's own sessions or agents; `svc.RevokeOthers` signs out every other device.
 - `pk.Rename` relabels a passkey, and `pk.AcceptedCredentials` feeds the browser client's password-manager sync.
 
+### Session kinds
+
+`GET /auth/sessions`, which the browser client's `sessions()` and `<tensile-sessions>` read, names each session's kind for the person. The app API under `/v1/`, which the SDK's principals and session trees come from, uses the library's names:
+
+| `/auth/sessions` | `/v1/` | The session |
+|---|---|---|
+| `device` | `human` | A person's sign-in on one browser or device |
+| `agent` | `agent` | An agent's session, delegated from the session above it in the tree |
+| `token` | `pat` | A personal access token |
+| `app` | `oauth` | An OAuth access token; `client` names the OAuth client |
+| `other` | An empty string | Any other kind: the refresh session of an OAuth grant that has refresh tokens. It is the grant's root, and the grant's `app` access tokens are its children |
+
+### OAuth grants
+
+An OAuth grant, such as an MCP client's connection, isn't tied to the browser session that approved it: signing out of that browser, or that session expiring, leaves the grant working. A grant ends when one of these happens:
+
+- **It expires.** A grant lives at most 366 days under every built-in preset.
+- **It goes unused.** A grant ends after 90 days without use under every built-in preset.
+- **The person revokes it.** On the account page, `<tensile-sessions>` revokes a row and everything under it, as `revokeSession(id)` and `svc.RevokeOwn` do. Revoke the grant's root: the `other` row of a grant with refresh tokens, or the `app` row of one without. Revoking only an `app` row under an `other` row ends that access token, and the client gets another with its refresh token.
+- **The person signs out everywhere else.** "Sign out other devices", that is `signOutOthers()` or `svc.RevokeOthers`, revokes every OAuth grant, every personal access token, and every other device.
+- **An administrator signs the person out.** `svc.RevokeUser`, or `POST /admin/v1/users/{user}/revoke` on the server, revokes every session of the user, grants included.
+
 ### Device-bound sessions
 
 Device Bound Session Credentials (DBSC) are opt-in. To turn them on, set `authroutes.Config.DeviceBound`. In browsers that support DBSC, the session is bound to a key in the device's hardware, the cookie lives 10 minutes, and the browser renews it by proving the key, so a stolen cookie stops working within minutes. Other browsers keep a plain cookie, and nothing changes for them.
@@ -343,6 +365,87 @@ Don't register `/mcp` behind the Mux. The Mux authenticates every request and re
 
 MCP clients get tokens with the authorization code flow and PKCE. The device flow doesn't issue tokens for a resource: a device authorization request with `resource` gets `invalid_target`. See `examples/mcpserver`.
 
+### A TypeScript MCP server
+
+`mcpauth` is a Go package. An MCP server in a Node, Bun, or Deno app that runs on `tensile-auth-server` does its three jobs itself, with `@tensile-tools/auth`:
+
+- **Serve the Protected Resource Metadata** (RFC 9728) at `/.well-known/oauth-protected-resource` followed by the MCP path, for example `/.well-known/oauth-protected-resource/mcp`. The server doesn't serve this document: through the proxy, that path answers 404.
+- **Answer 401 with a challenge** that names the metadata: `WWW-Authenticate: Bearer resource_metadata="…"`. MCP clients start their sign-in from it. The server's own 401 carries no `resource_metadata`.
+- **Check each request with the token's audience.** Call the core client's `check` with `resource` set to the MCP server's canonical URI. Without `resource`, `/v1/check` refuses every token bound to a resource with 401. The adapters' `need` and `authenticate` take no `resource`, so call `check` directly.
+
+`/v1/check` with `resource` refuses a token bound to another resource, but it still accepts a credential bound to none, such as a session cookie, a personal access token, or an agent's token. Its principal doesn't say which resource a token is for, so the route also refuses any principal whose `kind` isn't `oauth`.
+
+Configure the server with the resource, and give sessions the scopes that tokens for it need, because a token gets only scopes the approving session holds. Resources come only from the TOML file; with the image, mount it at `/etc/tensile-auth/config.toml`:
+
+```toml
+[oauth]
+enabled = true
+
+[[oauth.resources]]
+uri = "http://localhost:3000/mcp"
+name = "Notes"
+scopes = ["notes:read"]
+
+[sessions]
+default_scopes = ["notes:read"]
+```
+
+For local development, the resource may use `http://` on a loopback host, such as `http://localhost:3000/mcp`. Server 0.4.1 refuses an `http://` resource at startup; later releases accept it on a loopback host. Every other resource uses `https://`. The MCP server's origin must also be in `origins`, because `/v1/check` refuses a request URL on any other origin.
+
+The issuer defaults to the first origin, so the app's proxy forwards `/login/oauth/` and `/.well-known/` to the server, and the app serves the consent page; see [OAuth](server.md#oauth). A Hono app looks like this:
+
+```ts
+import { Hono } from 'hono'
+import { credentialOf, problemResponse, requestInfo, TensileError, unavailable } from '@tensile-tools/auth'
+import { tensile, type TensileEnv } from '@tensile-tools/auth/hono'
+import { serveMcp } from './mcp-server.ts' // your MCP server's Streamable HTTP transport
+
+const origin = 'http://localhost:3000'  // the first origin in the server's origins
+const resource = `${origin}/mcp`        // the uri in [[oauth.resources]]
+const metadata = `${origin}/.well-known/oauth-protected-resource/mcp`
+const scopes = ['notes:read']
+
+const auth = tensile({ url: process.env.TENSILE_AUTH_URL!, appKey: process.env.TENSILE_AUTH_APP_KEY! })
+const app = new Hono<TensileEnv>()
+
+// The metadata route comes before the /.well-known/ proxy, which would answer it with 404.
+app.get('/.well-known/oauth-protected-resource/mcp', c => c.json({
+  resource, authorization_servers: [origin], scopes_supported: scopes, bearer_methods_supported: ['header'],
+}))
+app.all('/.well-known/*', auth.proxy({ wellKnown: true }))
+app.all('/login/oauth/*', auth.proxy({ oauth: true }))
+app.all('/auth/*', auth.proxy())
+
+function challenge(status: 401 | 403, error?: string): Response {
+  const params = [`resource_metadata="${metadata}"`, `scope="${scopes.join(' ')}"`]
+  if (error) params.push(`error="${error}"`)
+  return new Response(null, { status, headers: { 'www-authenticate': `Bearer ${params.join(', ')}`, 'cache-control': 'no-store' } })
+}
+
+app.all('/mcp', async c => {
+  if (!c.req.header('authorization')) return challenge(401)
+  let r
+  try {
+    r = await auth.client.check({
+      credential: credentialOf(c.req.raw)!,
+      request: requestInfo(c.req.raw),
+      need: { action: 'mcp.call', scopes },
+      resource,
+    })
+  } catch (err) {
+    if (err instanceof TensileError) return problemResponse(unavailable) // 503, never 401
+    throw err
+  }
+  if (!r.allowed) return r.problem.code === 'scope_missing' ? challenge(403, 'insufficient_scope') : challenge(401, 'invalid_token')
+  if (r.principal.kind !== 'oauth') return challenge(401, 'invalid_token')
+  return serveMcp(c.req.raw, r.principal) // r.principal.user is the person the client acts for
+})
+
+export default app
+```
+
+Revoking the client's grant stops its next request, because each request runs `check`; see [OAuth grants](#oauth-grants).
+
 ## 10. The browser client
 
 ```ts
@@ -352,7 +455,7 @@ const r = await auth.enter() // ok | no_passkey_or_cancelled | already_registere
 await auth.fetch('/repos/x/secrets', { method: 'PUT', body, stepUpFirst: true })
 ```
 
-See [`client/README.md`](../client/README.md). Methods that take options take an object, for example `confirmEmail({code})` and `resetPassword({password})`. In development, `auth.WithDevTools()` with `authhttp.DevTools` and the client's `mountDevTools` let you make a session stale or switch to recovery mode in one click.
+`me()` itself sends `session-lost` when it answers 401, so don't call `me()` from a `session-lost` listener; [`client/README.md`](../client/README.md) shows the pattern. Methods that take options take an object, for example `confirmEmail({code})` and `resetPassword({password})`. In development, `auth.WithDevTools()` with `authhttp.DevTools` and the client's `mountDevTools` let you make a session stale or switch to recovery mode in one click.
 
 ## 11. The elements
 
