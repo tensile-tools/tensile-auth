@@ -2,8 +2,12 @@ package federation_test
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -36,6 +40,7 @@ type fixture struct {
 	store *memstore.Store
 	svc   *auth.Service
 	fed   *federation.Federation
+	cfg   federation.Config
 	idp   *fakeOIDC
 	gh    *fakeGitHub
 	clock *clock
@@ -52,17 +57,17 @@ func withoutSignUp() option { return func(c *federation.Config) { c.SignUp = nil
 
 func newFixture(t *testing.T, opts ...option) *fixture {
 	t.Helper()
+	return newFixtureWithKey(t, testAuditKey(), opts...)
+}
+
+// newFixtureWithKey returns a fixture whose service has the audit key
+// key, or no audit key when key is nil.
+func newFixtureWithKey(t *testing.T, key []byte, opts ...option) *fixture {
+	t.Helper()
 	// ID tokens carry real times, so the service clock starts at now.
 	f := &fixture{store: memstore.New(), idp: newFakeOIDC(t), gh: newFakeGitHub(t), clock: &clock{now: time.Now()}}
-	svc, err := auth.New(f.store, auth.WithClock(f.clock.Now), auth.WithObserver(func(_ context.Context, ev auth.Event) {
-		f.mu.Lock()
-		defer f.mu.Unlock()
-		f.observed = append(f.observed, ev)
-	}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	f.svc = svc
+	f.svc = f.newService(t, key)
+	var err error
 	google, err := federation.NewOIDC(t.Context(), federation.OIDCConfig{
 		Name: "google", Issuer: f.idp.issuer(), ClientID: f.idp.clientID, ClientSecret: f.idp.secret,
 		RedirectURL: "https://app.example/callback/google",
@@ -98,10 +103,52 @@ func newFixture(t *testing.T, opts ...option) *fixture {
 	for _, o := range opts {
 		o(&cfg)
 	}
-	if f.fed, err = federation.New(svc, f.store, cfg); err != nil {
+	f.cfg = cfg
+	if f.fed, err = federation.New(f.svc, f.store, cfg); err != nil {
 		t.Fatal(err)
 	}
 	return f
+}
+
+// newService returns a service on the fixture's store and clock with the
+// audit key key, or no audit key when key is nil.
+func (f *fixture) newService(t *testing.T, key []byte) *auth.Service {
+	t.Helper()
+	opts := []auth.Option{auth.WithClock(f.clock.Now), auth.WithObserver(func(_ context.Context, ev auth.Event) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		f.observed = append(f.observed, ev)
+	})}
+	if key != nil {
+		opts = append(opts, auth.WithAuditKey(key))
+	}
+	svc, err := auth.New(f.store, opts...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return svc
+}
+
+// restart replaces the fixture's service and Federation with ones on the
+// same store and providers, as a restarted server with the audit key key,
+// or no audit key when key is nil, would have.
+func (f *fixture) restart(t *testing.T, key []byte) {
+	t.Helper()
+	f.svc = f.newService(t, key)
+	fed, err := federation.New(f.svc, f.store, f.cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.fed = fed
+}
+
+// testAuditKey returns a random audit key for a test service. auth.New
+// refuses a key whose bytes all have the same value, such as
+// make([]byte, auth.MinAuditKeySize).
+func testAuditKey() []byte {
+	key := make([]byte, auth.MinAuditKeySize)
+	_, _ = rand.Read(key) // crypto/rand.Read never returns an error.
+	return key
 }
 
 func (f *fixture) setSignUp(fn federation.SignUpFunc) {
@@ -240,8 +287,112 @@ func TestSignUpAndSignIn(t *testing.T) {
 	// The audit log names the identity without its subject.
 	linked := f.events(t, auth.EventIdentityLinked)
 	if len(linked) != 1 || linked[0].User != "new-alice-google" || linked[0].Factor != first.Proof.Factor ||
-		len(first.Proof.Factor) != len("federated:google:")+16 {
+		!keyedLabel.MatchString(first.Proof.Factor) {
 		t.Fatalf("identity_linked = %+v", linked)
+	}
+}
+
+// keyedLabel matches the audit label of a Google identity under an audit
+// key: the provider and a 128-bit pseudonym.
+var keyedLabel = regexp.MustCompile(`^federated:google:[0-9a-f]{32}$`)
+
+// The audit label of an identity is keyed, so someone with a copy of the
+// log can't name a sign-in by hashing candidate subjects, such as every
+// GitHub user ID. Lookups use the issuer and subject, so a service with
+// another key, or none, still signs the same identity in.
+func TestFederatedLabelIsKeyed(t *testing.T) {
+	t.Parallel()
+	key := testAuditKey()
+	f := newFixtureWithKey(t, key)
+	first := f.mustSignInGoogle(t, "alice-google")
+	label := first.Proof.Factor
+	if !keyedLabel.MatchString(label) || strings.Contains(label, "alice-google") {
+		t.Fatalf("label %q isn't federated:google: and 32 hexadecimal digits", label)
+	}
+	// The unkeyed hash that anyone can compute appears nowhere in it.
+	sum := sha256.Sum256([]byte(f.idp.issuer() + "\x00" + "alice-google"))
+	if strings.Contains(label, hex.EncodeToString(sum[:8])) {
+		t.Fatalf("label %q holds the unkeyed SHA-256 of the issuer and subject", label)
+	}
+	if again := f.mustSignInGoogle(t, "alice-google"); again.Proof.Factor != label {
+		t.Fatalf("the same identity and key gave labels %q and %q", label, again.Proof.Factor)
+	}
+	if bob := f.mustSignInGoogle(t, "bob-google"); bob.Proof.Factor == label {
+		t.Fatal("two identities gave the same label")
+	}
+
+	// Another key gives another label, and the identity stays linked.
+	f.restart(t, testAuditKey())
+	other := f.mustSignInGoogle(t, "alice-google")
+	if other.Created || other.Proof.User != first.Proof.User {
+		t.Fatalf("after a change of key, sign-in = %+v, want the existing account", other)
+	}
+	if !keyedLabel.MatchString(other.Proof.Factor) || other.Proof.Factor == label {
+		t.Fatalf("another key gave label %q, want a different keyed label than %q", other.Proof.Factor, label)
+	}
+	// Without a key, the identity still signs in, and the label names no
+	// identity.
+	f.restart(t, nil)
+	if none := f.mustSignInGoogle(t, "alice-google"); none.Created || none.Proof.User != first.Proof.User ||
+		none.Proof.Factor != "federated:google" {
+		t.Fatalf("without a key, sign-in = %+v, want the existing account and label federated:google", none)
+	}
+	// The original key gives the original label back.
+	f.restart(t, key)
+	if back := f.mustSignInGoogle(t, "alice-google"); back.Proof.Factor != label {
+		t.Fatalf("the original key gave label %q, want %q", back.Proof.Factor, label)
+	}
+}
+
+// Link, unlink, and sign-in name an identity with the same keyed label,
+// so the log still connects them.
+func TestFederatedLabelIsTheSameInEveryEvent(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	ctx := t.Context()
+	who := f.passkeyUser(t, "alice")
+	f.addPasskey(t, "alice")
+	if _, err := f.linkGoogle(t, who, "alice-google"); err != nil {
+		t.Fatal(err)
+	}
+	in := f.mustSignInGoogle(t, "alice-google")
+	if err := f.fed.Unlink(ctx, who, f.idp.issuer(), "alice-google"); err != nil {
+		t.Fatal(err)
+	}
+	linked, unlinked := f.events(t, auth.EventIdentityLinked), f.events(t, auth.EventIdentityUnlinked)
+	if len(linked) != 1 || len(unlinked) != 1 || !keyedLabel.MatchString(in.Proof.Factor) ||
+		linked[0].Factor != in.Proof.Factor || unlinked[0].Factor != in.Proof.Factor {
+		t.Fatalf("sign-in label %q, identity_linked %+v, identity_unlinked %+v", in.Proof.Factor, linked, unlinked)
+	}
+}
+
+// Without an audit key, an identity's label is the provider alone, like
+// the email label "email": an unkeyed hash of a public user ID would name
+// the person to anyone with the log.
+func TestFederatedLabelWithoutAKeyNamesNoIdentity(t *testing.T) {
+	t.Parallel()
+	f := newFixtureWithKey(t, nil)
+	ctx := t.Context()
+	who := f.passkeyUser(t, "alice")
+	f.addPasskey(t, "alice")
+	if _, err := f.linkGoogle(t, who, "alice-google"); err != nil {
+		t.Fatal(err)
+	}
+	in := f.mustSignInGoogle(t, "alice-google")
+	if in.Proof.User != "alice" || in.Proof.Factor != "federated:google" {
+		t.Fatalf("sign-in = %+v, want alice with label federated:google", in)
+	}
+	if err := f.fed.Unlink(ctx, who, f.idp.issuer(), "alice-google"); err != nil {
+		t.Fatal(err)
+	}
+	evs := f.events(t, auth.EventIdentityLinked, auth.EventIdentityUnlinked)
+	if len(evs) != 2 {
+		t.Fatalf("events = %+v, want identity_linked and identity_unlinked", evs)
+	}
+	for i := range evs {
+		if evs[i].Factor != "federated:google" {
+			t.Errorf("%s label = %q, want federated:google", evs[i].Kind, evs[i].Factor)
+		}
 	}
 }
 

@@ -3,6 +3,7 @@ package password_test
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -197,7 +198,7 @@ func newFixture(t *testing.T, configure ...func(*password.Config)) *fixture {
 		mail:  &mailbox{}, lim: &limiter{}, clock: &clock{now: t0}, logs: &syncWriter{w: &bytes.Buffer{}},
 	}
 	logger := slog.New(slog.NewTextHandler(f.logs, nil))
-	svc, err := auth.New(f.store, auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)), auth.WithClock(f.clock.Now), auth.WithLimiter(f.lim), auth.WithLogger(logger))
+	svc, err := auth.New(f.store, auth.WithAuditKey(testAuditKey()), auth.WithClock(f.clock.Now), auth.WithLimiter(f.lim), auth.WithLogger(logger))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,4 +272,13 @@ func (f *fixture) logged() string {
 	f.logs.mu.Lock()
 	defer f.logs.mu.Unlock()
 	return f.logs.w.String()
+}
+
+// testAuditKey returns a random audit key for a test service. auth.New
+// refuses a key whose bytes all have the same value, such as
+// make([]byte, auth.MinAuditKeySize).
+func testAuditKey() []byte {
+	key := make([]byte, auth.MinAuditKeySize)
+	_, _ = rand.Read(key) // crypto/rand.Read never returns an error.
+	return key
 }

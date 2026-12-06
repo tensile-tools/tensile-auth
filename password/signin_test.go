@@ -25,7 +25,7 @@ func TestNewNeedsALimiter(t *testing.T) {
 
 func TestLengthBoundsCantBeWeakened(t *testing.T) {
 	t.Parallel()
-	svc, err := auth.New(memstore.New(), auth.WithLimiter(&limiter{}), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))
+	svc, err := auth.New(memstore.New(), auth.WithLimiter(&limiter{}), auth.WithAuditKey(testAuditKey()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func TestLengthBoundsCantBeWeakened(t *testing.T) {
 			t.Errorf("%s: %v", name, nerr)
 		}
 	}
-	dev, err := auth.New(memstore.New(), auth.WithLimiter(&limiter{}), auth.WithDevTools(), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))
+	dev, err := auth.New(memstore.New(), auth.WithLimiter(&limiter{}), auth.WithDevTools(), auth.WithAuditKey(testAuditKey()))
 	if err != nil {
 		t.Fatal(err)
 	}

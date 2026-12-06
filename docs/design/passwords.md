@@ -440,7 +440,7 @@ The library derives no key from a password, so ASVS 11.4.4 doesn't apply.
 
 The library applies no provider rules, such as removing dots or `+` tags, and doesn't convert internationalized domains to their ASCII form: both would join addresses that some providers deliver to different people. Two spellings that reach one mailbox can therefore hold two accounts. That is safe, because each must be confirmed through that mailbox.
 
-`EmailRecord.Address` keeps the trimmed address as entered, and mail goes to it. The audit log names an address as `email:` followed by 16 hexadecimal digits, the first 8 bytes of the SHA-256 of the key, so events carry no address.
+`EmailRecord.Address` keeps the trimmed address as entered, and mail goes to it. The audit log names an address as `email:` followed by 32 hexadecimal digits, the first 16 bytes of an HMAC-SHA256 of the key under the service's audit key (`Service.EmailLabel`), so events carry no address.
 
 ### Email codes
 

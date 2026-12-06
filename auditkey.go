@@ -14,23 +14,32 @@ import (
 const MinAuditKeySize = 32
 
 // WithAuditKey sets the secret key that turns personal data into
-// pseudonyms: the address labels in the audit log and the rate-limit keys
-// for an address. Each pseudonym is an HMAC-SHA256 of the value under
-// key, so anyone without key, including someone who holds a copy of the
-// audit log and a list of candidate addresses, can't tell which address a
-// label names.
+// pseudonyms: the address labels and the federated identity labels in the
+// audit log, and the rate-limit keys for an address. Each pseudonym is an
+// HMAC-SHA256 of the value under key, so anyone without key, including
+// someone who holds a copy of the audit log and a list of candidate
+// addresses or provider user IDs, can't tell which person a label names.
 //
 // key must be at least [MinAuditKeySize] bytes from a cryptographically
 // secure source, kept secret, and kept for the life of the audit log: a
-// new key gives every address a new label, so events from before and
-// after the change can't be linked. The password package requires it.
+// new key gives every address and identity a new label, so events from
+// before and after the change can't be linked. [New] refuses a key that
+// is too short, or whose bytes all have the same value, such as an
+// all-zero key. The password package requires it.
 func WithAuditKey(key []byte) Option {
 	return func(s *Service) { s.auditKey, s.auditKeySet = bytes.Clone(key), true }
 }
 
 func (s *Service) checkAuditKey() error {
-	if s.auditKeySet && len(s.auditKey) < MinAuditKeySize {
+	switch {
+	case !s.auditKeySet:
+		return nil
+	case len(s.auditKey) < MinAuditKeySize:
 		return fmt.Errorf("%w: the audit key is %d bytes; it must be at least %d", ErrInvalidInput, len(s.auditKey), MinAuditKeySize)
+	case bytes.Count(s.auditKey, s.auditKey[:1]) == len(s.auditKey):
+		// An all-zero key, or any other run of one byte, is a placeholder
+		// that anyone can guess, not a secret.
+		return fmt.Errorf("%w: every byte of the audit key is %#02x; generate it from a cryptographically secure source, for example with openssl rand -hex 32", ErrInvalidInput, s.auditKey[0])
 	}
 	return nil
 }

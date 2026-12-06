@@ -3,6 +3,7 @@ package authexport_test
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"strings"
 	"testing"
 	"time"
@@ -45,7 +46,7 @@ type world struct {
 func newWorld(t *testing.T, st Store, c *clock, keys totp.Keyring) *world {
 	t.Helper()
 	w := &world{st: st, clock: c, keys: keys}
-	svc, err := auth.New(st, auth.WithClock(c.Now), auth.WithLimiter(allowAll{}), auth.WithAuditKey(make([]byte, auth.MinAuditKeySize)))
+	svc, err := auth.New(st, auth.WithClock(c.Now), auth.WithLimiter(allowAll{}), auth.WithAuditKey(testAuditKey()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -386,4 +387,13 @@ func checkSignIns(t *testing.T, w *world, s *seeded) {
 
 	a, err := w.st.Agent(ctx, "agt_round")
 	same("agent", a.Owner, err, "usr_password")
+}
+
+// testAuditKey returns a random audit key for a test service. auth.New
+// refuses a key whose bytes all have the same value, such as
+// make([]byte, auth.MinAuditKeySize).
+func testAuditKey() []byte {
+	key := make([]byte, auth.MinAuditKeySize)
+	_, _ = rand.Read(key) // crypto/rand.Read never returns an error.
+	return key
 }
