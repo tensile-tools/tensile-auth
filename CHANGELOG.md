@@ -27,6 +27,11 @@ Post-quantum exports and audit logs that don't name the people in them.
 
 This release changes the API: `password.New` needs an audit key, and exports refuse classic age keys. The Security and Changed lists say what to update.
 
+### Highlights
+
+- **Post-quantum exports.** An export of your users is encrypted only to hybrid ML-KEM-768 + X25519 keys or a passphrase, so password hashes and second-factor secrets in it stay safe even from a future quantum computer. [Docs](https://auth.tensile.tools/docs/migrate/export)
+- **Audit logs that don't name people.** Addresses and federated identities in the audit log are HMAC pseudonyms under a secret audit key, so a copy of the log can't be matched against a list of addresses or GitHub user IDs. [Docs](https://auth.tensile.tools/docs/reference/cryptography)
+
 ### Security
 
 - **Address labels in the audit log no longer reveal the address to anyone with a list of candidates.** A label was the first 8 bytes of a plain SHA-256 of the normalized address, so anyone with a copy of the audit log could hash candidate addresses and confirm who appears in it. Labels are now an HMAC-SHA256 under a secret audit key, truncated to 128 bits, and per-address rate-limit keys, which a backend such as Redis stores, use the same key. Events recorded before the change keep their old labels, and the hash chain stays valid.
