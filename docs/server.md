@@ -149,7 +149,7 @@ For a mailbox on your computer during development, run a local SMTP server that 
     -e TENSILE_AUTH_MASTER_KEY_FILE=/run/secrets/master_key \
     -e TENSILE_AUTH_ORIGINS=http://localhost:3000 \
     -e TENSILE_AUTH_PASSWORDS__MAILER_URL=smtp://localhost:1025 \
-    ghcr.io/tensile-tools/tensile-auth-server:v0.4.1
+    ghcr.io/tensile-tools/tensile-auth-server:v0.5.0
   docker run -d --name mailpit --network container:tensile-auth axllent/mailpit
   ```
 
