@@ -312,3 +312,19 @@ test('<tensile-two-step> forgets the status when the session ends', async () => 
   assert.ok(!view().includes('is on.'))
   assert.match(view(), /signed out/)
 })
+
+test('an app connection shows as that app and isn\'t counted as a device', async () => {
+  const c = fakeClient()
+  const app = { id: 'ses_2', kind: 'app', client: 'Claude Code', createdAt: at, lastSeenAt: at, expiresAt: at, children: [] }
+  c.sessions = () => {
+    c.calls++
+    return Promise.resolve({
+      outcome: 'ok' as const,
+      data: { current: 'ses_1', items: [{ ...sessionsOf('MacBook of Pat').data.items[0]!, children: [] }, app] },
+    }) as never
+  }
+  const view = mount(new Sessions() as never, c)
+  await tick()
+  assert.ok(view().includes('Claude Code'), view())
+  assert.match(view(), /1 device(?!s)/)
+})
