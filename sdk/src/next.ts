@@ -12,6 +12,7 @@ import {
   createTensile, credentialOf, sessionCookie, waitSeconds, type Action, type Credential, type Need, type Principal, type Subject, type Tensile,
   type TensileOptions,
 } from './core.ts'
+import { gatedPath, type PathRule } from './gated.ts'
 import { ProblemError, stepUpCodes, unauthenticated } from './problem.ts'
 import type { ProxyRoutes } from './proxy.ts'
 import { attestMethod, methodHeader, pathHeader, rebuildRequest } from './rebuild.ts'
@@ -64,8 +65,15 @@ export type ProxyRoute = (req: Request) => Promise<Response>
 
 /** Options of `gate`, for `proxy.ts`. */
 export interface GateOptions {
-  /** Path prefixes or patterns that need a session. Defaults to every path except the proxied routes and the sign-in page. */
-  matcher?: (string | RegExp)[]
+  /**
+   * Path prefixes or patterns that need a session, for example
+   * `['/settings']`. A prefix ends at a segment boundary, and `'/'` is the
+   * home page only. Defaults to every path. The sign-in and step-up pages,
+   * the paths in `public`, `/auth/`, and `/_next/` never need one.
+   */
+  matcher?: PathRule[]
+  /** Pages a signed-out visitor may open even with no matcher, such as the sign-up page. */
+  public?: PathRule[]
   /** The sign-in page. Defaults to the adapter's `signIn`. */
   signIn?: string
   /**
@@ -228,10 +236,8 @@ export function tensile(options: NextOptions): NextAuth {
     as: subject => client.as(subject),
     gate(g = {}) {
       const signIn = g.signIn ?? options.signIn
-      const skip = ['/auth/', '/_next/', signIn]
-      const gated = (path: string) => g.matcher
-        ? g.matcher.some(m => typeof m === 'string' ? path === m || path.startsWith(m.endsWith('/') ? m : m + '/') : m.test(path))
-        : !skip.some(p => path === p || path.startsWith(p))
+      const open = [signIn, stepUp]
+      const gated = (path: string) => gatedPath(path, g.matcher, open, g.public)
       return async req => {
         const url = req.nextUrl
         const reqHeaders = new Headers(req.headers)
