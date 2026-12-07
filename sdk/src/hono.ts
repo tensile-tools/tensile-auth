@@ -49,12 +49,20 @@ export interface HonoAuth {
   as(c: Context): Subject
 }
 
-type SocketEnv = { incoming?: { socket?: { remoteAddress?: string } }; requestIP?: (r: Request) => { address: string } | null }
+// What each runtime passes as Hono's env: Node's @hono/node-server the
+// request (incoming), Bun.serve the server (requestIP), and Deno.serve and
+// deno serve the ServeHandlerInfo (remoteAddr).
+type SocketEnv = {
+  incoming?: { socket?: { remoteAddress?: string } }
+  requestIP?: (r: Request) => { address: string } | null
+  remoteAddr?: { hostname?: string }
+}
 
 function peerOf(c: Context): Peer {
   const env = c.env as SocketEnv | undefined
   if (env?.incoming?.socket) return { address: env.incoming.socket.remoteAddress }
-  if (env?.requestIP) return { address: env.requestIP(c.req.raw)?.address }
+  if (typeof env?.requestIP === 'function') return { address: env.requestIP(c.req.raw)?.address }
+  if (env?.remoteAddr) return { address: env.remoteAddr.hostname }
   return undefined
 }
 
