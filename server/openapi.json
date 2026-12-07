@@ -6371,11 +6371,13 @@
           },
           "kind": {
             "type": "string",
+            "description": "What the session is. oauth_refresh is an OAuth client's refresh token, which never authenticates a request.",
             "enum": [
               "human",
               "agent",
               "pat",
-              "oauth"
+              "oauth",
+              "oauth_refresh"
             ]
           },
           "agent": {

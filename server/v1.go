@@ -301,9 +301,12 @@ type principalJSON struct {
 	ExpiresAt       time.Time `json:"expires_at"`
 }
 
-// kindNames are the session kinds /v1 reports.
+// kindNames are the session kinds /v1 reports, named as authadmin names
+// them. A refresh token never authenticates, so only session trees show
+// oauth_refresh.
 var kindNames = map[auth.SessionKind]string{
 	auth.SessionHuman: "human", auth.SessionAgent: "agent", auth.SessionPAT: "pat", auth.SessionOAuth: "oauth",
+	auth.SessionRefresh: "oauth_refresh",
 }
 
 func principalOf(p *auth.Principal) *principalJSON {
