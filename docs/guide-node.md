@@ -251,6 +251,7 @@ A page that needs a person calls `auth.require`. It returns the principal, or se
 ```tsx
 // app/settings/page.tsx
 import { auth } from '@/lib/auth'
+import { SignOut } from './sign-out'
 
 export default async function Settings() {
   const p = await auth.require({ action: 'settings.view', human: true })
@@ -258,6 +259,7 @@ export default async function Settings() {
     <main>
       <h1>Settings</h1>
       <p>Signed in as {p.user}</p>
+      <SignOut />
     </main>
   )
 }
@@ -265,7 +267,28 @@ export default async function Settings() {
 
 `p.user` is the server's ID for the person. Store it in your own user table, for example as `authUserId`, to link your data to them.
 
-To check it, run `npm run dev` and open `http://localhost:3000/settings`. It sends you to the sign-in page. Follow its sign-up link, create an account with a passkey, and the settings page shows your user ID. After the session ends, the sign-in page signs you in with the same passkey. You have a working sign-in.
+Every signed-in page needs a way out. `POST /auth/sign-out` ends the session and clears its cookie, and the proxy from step 4 forwards it:
+
+```tsx
+// app/settings/sign-out.tsx
+'use client'
+
+export function SignOut() {
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await fetch('/auth/sign-out', { method: 'POST' })
+        location.assign('/sign-in')
+      }}
+    >
+      Sign out
+    </button>
+  )
+}
+```
+
+To check it, run `npm run dev` and open `http://localhost:3000/settings`. It sends you to the sign-in page. Follow its sign-up link, create an account with a passkey, and the settings page shows your user ID. Choose **Sign out**: you're back on the sign-in page, and `/settings` sends you there again. Sign in with the same passkey to return. You have a working sign-in.
 
 ## 7. Ask for a recent proof
 
@@ -422,7 +445,14 @@ The sign-in and sign-up pages work as in step 6: each renders an element and loa
      const p = c.get('principal')
      if (p?.kind !== 'human') return c.redirect(`/sign-in?next=${encodeURIComponent(c.req.path)}`)
      return c.html(html`<!doctype html><meta charset="utf-8"><title>Settings</title>
-       <h1>Settings</h1><p>Signed in as ${p.user}</p>`)
+       <h1>Settings</h1><p>Signed in as ${p.user}</p>
+       <button type="button" id="sign-out">Sign out</button>
+       <script type="module">
+         document.getElementById('sign-out').onclick = async () => {
+           await fetch('/auth/sign-out', { method: 'POST' })
+           location.assign('/sign-in')
+         }
+       </script>`)
    })
 
    // An API route: anyone else gets the server's problem, for example 401 when signed out.
@@ -439,7 +469,7 @@ The sign-in and sign-up pages work as in step 6: each renders an element and loa
    - **Deno.** Run `deno serve --env-file --allow-net --allow-env --port 3000 server.ts`.
    - **Node.** Replace `export default app` with `serve({ fetch: app.fetch, port: 3000 })`, imported from `@hono/node-server`, and run `node --env-file=.env server.ts`.
 
-5. Open `http://localhost:3000/settings`. It sends you to the sign-in page; sign up with a passkey, and the settings page shows your user ID.
+5. Open `http://localhost:3000/settings`. It sends you to the sign-in page; sign up with a passkey, and the settings page shows your user ID. Choose **Sign out**, then sign in again with the same passkey.
 
 The Hono adapter's tests run on Node and Deno, not on Bun. Under Bun, Deno, and `@hono/node-server`, the adapter reads the client's address from the socket; see [the client's address](../sdk/hono/README.md#the-clients-address).
 
