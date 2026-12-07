@@ -373,7 +373,7 @@ MCP clients get tokens with the authorization code flow and PKCE. The device flo
 - **Answer 401 with a challenge** that names the metadata: `WWW-Authenticate: Bearer resource_metadata="…"`. MCP clients start their sign-in from it. The server's own 401 carries no `resource_metadata`.
 - **Check each request with the token's audience.** Call the core client's `check` with `resource` set to the MCP server's canonical URI. Without `resource`, `/v1/check` refuses every token bound to a resource with 401. The adapters' `need` and `authenticate` take no `resource`, so call `check` directly.
 
-`/v1/check` with `resource` refuses a token bound to another resource, but it still accepts a credential bound to none, such as a session cookie, a personal access token, or an agent's token. Its principal doesn't say which resource a token is for, so the route also refuses any principal whose `kind` isn't `oauth`.
+`/v1/check` with `resource` accepts only an OAuth access token issued for that resource, as `mcpauth` does. A session, a personal access token, an agent's token, an OAuth token issued without a resource, and a token for another resource get 401. Server 0.4.1 and earlier also accept a credential bound to no resource. Refusing any principal whose `kind` isn't `oauth` narrows that, but it still lets through an OAuth token issued without a resource, so upgrade the server before you serve an MCP server.
 
 Configure the server with the resource, and give sessions the scopes that tokens for it need, because a token gets only scopes the approving session holds. Resources come only from the TOML file; with the image, mount it at `/etc/tensile-auth/config.toml`:
 
@@ -437,7 +437,7 @@ app.all('/mcp', async c => {
     throw err
   }
   if (!r.allowed) return r.problem.code === 'scope_missing' ? challenge(403, 'insufficient_scope') : challenge(401, 'invalid_token')
-  if (r.principal.kind !== 'oauth') return challenge(401, 'invalid_token')
+  if (r.principal.kind !== 'oauth') return challenge(401, 'invalid_token') // server 0.4.1 and earlier
   return serveMcp(c.req.raw, r.principal) // r.principal.user is the person the client acts for
 })
 

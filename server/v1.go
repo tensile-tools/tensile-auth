@@ -21,6 +21,7 @@ import (
 	auth "tensile.tools/auth"
 	"tensile.tools/auth/authhttp"
 	"tensile.tools/auth/dpop"
+	"tensile.tools/auth/internal/resourceuri"
 )
 
 //go:embed v1.openapi.json
@@ -508,6 +509,9 @@ func (v *v1) decide(req *http.Request, in *checkRequest, client string, proofs *
 			h = authhttp.RequireNeed(n)(final)
 		}
 	}
+	if in.Resource != "" {
+		h = v.forResource(in.Resource, h)
+	}
 	opts := []authhttp.Option{
 		authhttp.WithClientKey(func(*http.Request) string { return client }), authhttp.WithCrossOriginProtection(v.cop), authhttp.WithFreshHeader(10 * time.Minute),
 		authhttp.WithRotation(v.rotate), authhttp.WithApprovalWait(wait),
@@ -542,6 +546,40 @@ func (v *v1) decide(req *http.Request, in *checkRequest, client string, proofs *
 	}
 	return out
 }
+
+// forResource refuses, before any need runs, a principal that isn't an
+// OAuth access token bound to resource. A check that names a resource is
+// a resource server, such as an MCP server, asking whether a token was
+// issued for it, so a session, an agent's token, a personal access token,
+// or an OAuth token bound to no resource doesn't pass (invariant 158),
+// as with mcpauth. A request without a principal goes on, and the check
+// answers it as unauthenticated.
+func (v *v1) forResource(resource string, next http.Handler) http.Handler {
+	want, err := resourceuri.Canonical(resource)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p, ok := auth.FromContext(r.Context())
+		if !ok {
+			next.ServeHTTP(w, r)
+			return
+		}
+		got, gotErr := resourceuri.Canonical(p.Resource)
+		if err != nil || gotErr != nil || p.Kind != auth.SessionOAuth || got != want {
+			v.svc.RecordAccessDenied(r.Context(), p, r.Method+" "+r.URL.Path, auth.ReasonAudienceMismatch)
+			authhttp.WriteProblem(w, r, notForResource)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// notForResource is the 401 for a credential that wasn't issued for the
+// resource a check names. It doesn't say what the credential is.
+var notForResource = func() auth.Problem {
+	p := auth.Describe(auth.ErrUnauthenticated)
+	p.Detail = "The credential wasn't issued for this resource (RFC 8707). Only an OAuth access token issued for it is accepted here."
+	p.Fix = "Get a token for this server through its OAuth flow."
+	return p
+}()
 
 func writeV1(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")

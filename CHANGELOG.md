@@ -9,6 +9,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). V
 - **The server accepts an MCP resource on localhost over http.** `[[oauth.resources]]` refused any `uri` that wasn't `https://`, though the OAuth provider and the MCP guide accept `http://` on a loopback host for development, so running an MCP server on a laptop needed local TLS. The server checks a resource with the provider's own rule.
 - **The consent page can show what approval grants.** `GET /auth/oauth/requests/{id}` listed every scope the app asked for, but approval grants only those the person's session holds, so a person could approve scopes the token never carried. The response adds `granted_scopes` and `withheld_scopes`, and `oauth.AuthorizationRequest` adds `Grantable` and `Withheld`.
 
+### Security
+
+- **`/v1/check` with `resource` accepts only tokens issued for that resource.** It refused a token bound to another resource but accepted a credential bound to none: a session, a personal access token, an agent's token, or an OAuth token issued without a resource. A TypeScript MCP server that checks with `resource`, as the guide shows, could be called with any of them, which breaks invariant 158 and isn't what `mcpauth` allows. The check now refuses all of them with 401, records an `audience_mismatch` denial, and still answers a request without a credential as unauthenticated. Without `resource`, nothing changes.
+
 ## 0.4.1 - 2026-12-06
 
 The 0.4.0 library, published to npm, and a release workflow that publishes only after its gates pass.
