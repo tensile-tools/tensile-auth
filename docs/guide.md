@@ -187,7 +187,7 @@ To confirm once for one purpose only, step up with `svc.Elevate(ctx, principal, 
 | `agent` | `agent` | An agent's session, delegated from the session above it in the tree |
 | `token` | `pat` | A personal access token |
 | `app` | `oauth` | An OAuth access token; `client` names the OAuth client |
-| `other` | An empty string | Any other kind: the refresh session of an OAuth grant that has refresh tokens. It is the grant's root, and the grant's `app` access tokens are its children |
+| `other` | `oauth_refresh` | Any other kind: the refresh session of an OAuth grant that has refresh tokens. It never authenticates a request. It is the grant's root, and the grant's `app` access tokens are its children |
 
 ### OAuth grants
 

@@ -2192,8 +2192,11 @@ export interface components {
         };
         Session: {
             id: string;
-            /** @enum {string} */
-            kind: "human" | "agent" | "pat" | "oauth";
+            /**
+             * @description What the session is. oauth_refresh is an OAuth client's refresh token, which never authenticates a request.
+             * @enum {string}
+             */
+            kind: "human" | "agent" | "pat" | "oauth" | "oauth_refresh";
             agent: string | null;
             parent: string | null;
             name?: string;
