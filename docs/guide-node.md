@@ -441,7 +441,7 @@ The sign-in and sign-up pages work as in step 6: each renders an element and loa
 
 5. Open `http://localhost:3000/settings`. It sends you to the sign-in page; sign up with a passkey, and the settings page shows your user ID.
 
-The Hono adapter's tests run on Node and Deno, not on Bun. Under Bun and `@hono/node-server`, the adapter reads the client's address from the socket; see [the client's address](../sdk/hono/README.md#the-clients-address).
+The Hono adapter's tests run on Node and Deno, not on Bun. Under Bun, Deno, and `@hono/node-server`, the adapter reads the client's address from the socket; see [the client's address](../sdk/hono/README.md#the-clients-address).
 
 ### Express
 

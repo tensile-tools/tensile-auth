@@ -135,14 +135,14 @@ test('express: the socket address is used unless it is a trusted proxy', async (
   }
 })
 
-function honoApp(o: Pick<HonoOptions, 'trustProxy' | 'trustedProxies'>, socket?: string) {
+function honoApp(o: Pick<HonoOptions, 'trustProxy' | 'trustedProxies'>, socket?: string | object) {
   const mock = createMock()
   const auth = honoAdapter({ url: 'http://tensile-auth', appKey: 'tsx_test', fetch: mock.fetch, warn: () => {}, ...o })
   const app = new Hono<TensileEnv>()
   app.all('/auth/*', auth.proxy())
   app.get('/me', auth.authenticate(), c => c.json({ user: c.get('principal')?.user ?? null }))
   const s = mock.signIn(mock.addUser())
-  const env = socket === undefined ? undefined : { incoming: { socket: { remoteAddress: socket } } }
+  const env = socket === undefined ? undefined : typeof socket === 'string' ? { incoming: { socket: { remoteAddress: socket } } } : socket
   const get = (path: string) => app.request('http://localhost:3000' + path, { headers: { ...forged, cookie: `__Host-session=${s.token}` } }, env)
   return { mock, get }
 }
@@ -159,6 +159,20 @@ test('hono: on Node, the socket address is used unless it is a trusted proxy', a
     assert.equal((await a.get('/me')).status, 200)
     assert.equal(lastCheckIp(a.mock), want, JSON.stringify(o))
     assert.equal(await echoIp(await a.get('/auth/echo')), want, JSON.stringify(o))
+  }
+})
+
+test('hono: on Bun and Deno, the peer address is used', async () => {
+  for (const [name, env] of [
+    // Bun.serve passes the server, whose requestIP names the peer.
+    ['bun', { requestIP: () => ({ address: '10.0.0.6' }) }],
+    // Deno.serve and deno serve pass ServeHandlerInfo.
+    ['deno', { remoteAddr: { transport: 'tcp', hostname: '10.0.0.6', port: 51234 } }],
+  ] as const) {
+    const a = honoApp({}, env)
+    assert.equal((await a.get('/me')).status, 200)
+    assert.equal(lastCheckIp(a.mock), '10.0.0.6', name)
+    assert.equal(await echoIp(await a.get('/auth/echo')), '10.0.0.6', name)
   }
 })
 

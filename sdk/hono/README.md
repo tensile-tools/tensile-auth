@@ -44,8 +44,8 @@ The adapter reads only the header named. It never falls back from one header to 
 
 `trustedProxies` lists your proxies' own addresses as CIDRs, for example `['10.0.0.0/8', 'fd00::/8']`. It defaults to none.
 
-- Under `@hono/node-server` or Bun, the adapter knows the socket's address. It reads the header only when that address is in `trustedProxies`, and sends the socket's address otherwise, so `trustProxy` alone has no effect.
-- On runtimes that expose no socket address, such as Deno Deploy or Cloudflare Workers, the adapter sends no address without `trustProxy`, and reads the header on every request with it. Set `trustProxy` there only when the platform overwrites that header on every request.
+- Under `@hono/node-server`, Bun, `Deno.serve`, or `deno serve`, the adapter knows the socket's address. It reads the header only when that address is in `trustedProxies`, and sends the socket's address otherwise, so `trustProxy` alone has no effect.
+- On runtimes that expose no socket address, such as Cloudflare Workers, the adapter sends no address without `trustProxy`, and reads the header on every request with it. Set `trustProxy` there only when the platform overwrites that header on every request.
 
 When you set `trustedProxies`, the walk along `X-Forwarded-For` also stops at the first entry outside them, and an entry that isn't an IP address stops it too, as in `authhttp`. A configuration that isn't valid, such as `hops: 0` or a malformed CIDR, throws when you create the adapter.
 
