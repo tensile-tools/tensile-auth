@@ -83,6 +83,8 @@ export const proxy = auth.gate({ matcher: ['/settings'] })
 export const config = { matcher: ['/((?!_next/|auth/|api/|favicon.ico).*)'] }
 ```
 
+`gate`'s `matcher` lists path prefixes or patterns. A prefix ends at a segment boundary, so `/settings` covers `/settings/keys` but not `/settings-old`, and `'/'` is the home page only. Without `matcher`, every page is gated, so list pages a signed-out visitor needs, such as `/sign-up`, in `public`. The sign-in and step-up pages, `/auth/`, and `/_next/` are never gated, so no matcher can send the sign-in page to itself.
+
 ## See also
 
 - [The example app](../examples/next/README.md)
