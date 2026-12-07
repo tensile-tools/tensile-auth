@@ -202,9 +202,12 @@ type sessionNodeJSON struct {
 	Children   []sessionNodeJSON `json:"children"`
 }
 
-// kindNames names session kinds for the browser.
+// kindNames names session kinds for the browser. An OAuth grant's
+// refresh session is the root of that app's connection, so it is an app
+// too; its access tokens are its children.
 var kindNames = map[auth.SessionKind]string{
 	auth.SessionHuman: "device", auth.SessionAgent: "agent", auth.SessionPAT: "token", auth.SessionOAuth: "app",
+	auth.SessionRefresh: "app",
 }
 
 func (h *handlers) sessions(w http.ResponseWriter, r *http.Request) {

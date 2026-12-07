@@ -78,7 +78,9 @@ export class Sessions extends TensileElement {
         const count = (ns) => ns.forEach(n => { if (n.kind === 'agent' && live(n))
             agents++; count(n.children.filter(live)); });
         count(roots);
-        const devices = this.t(roots.length === 1 ? 'sessions.deviceOne' : 'sessions.deviceMany', { count: roots.length });
+        // Apps and tokens are rows too, but only sign-ins count as devices.
+        const deviceCount = roots.filter(s => s.kind === 'device').length;
+        const devices = this.t(deviceCount === 1 ? 'sessions.deviceOne' : 'sessions.deviceMany', { count: deviceCount });
         const agentText = o.agents && agents ? this.t(agents === 1 ? 'sessions.agentOne' : 'sessions.agentMany', { count: agents }) : '';
         const head = this.heading(o, this.r('sessions.headline', { devices: html `<span class="num">${devices}</span>`, agents: agentText }), this.t('sessions.title'), `${devices}. ${agentText}`);
         const now = new Date();

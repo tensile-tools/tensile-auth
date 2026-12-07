@@ -10,6 +10,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). V
 - **The consent page can show what approval grants.** `GET /auth/oauth/requests/{id}` listed every scope the app asked for, but approval grants only those the person's session holds, so a person could approve scopes the token never carried. The response adds `granted_scopes` and `withheld_scopes`, and `oauth.AuthorizationRequest` adds `Grantable` and `Withheld`.
 - **The Hono adapter sends the client's address under Deno.** `Deno.serve` and `deno serve` pass the peer as `remoteAddr`, which the adapter didn't read, so without `trustProxy` every request reached the server with no address and all visitors shared one rate-limit count: one client could lock everyone out of sign-in. The adapter now reads it, as it reads the socket under Node and Bun.
 - **Session trees name an OAuth grant's refresh session.** `GET /v1/sessions/tree` and the SDK's session trees showed an empty `kind` for the refresh session at the root of an OAuth grant. It is now `oauth_refresh`, the name the admin API uses, and the `Session` schema lists it.
+- **The account page shows an OAuth connection as its app.** `GET /auth/sessions` named an OAuth grant's refresh session `other`, so `<tensile-sessions>` showed the root of a connection, such as Claude Code's, as a browser. It is now `app`, with the client's name. The element's headline also counts only sign-ins as devices, not apps and tokens.
 
 ### Security
 
