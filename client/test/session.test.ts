@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { renders } from './dom.ts'
+import { relayout, renders } from './dom.ts'
 
 import type { SessionEvent } from '../src/client.ts'
 
@@ -327,4 +327,33 @@ test('an app connection shows as that app and isn\'t counted as a device', async
   await tick()
   assert.ok(view().includes('Claude Code'), view())
   assert.match(view(), /1 device(?!s)/)
+})
+
+const { SignIn } = await import('../src/elements/index.ts')
+
+test('<tensile-sign-in> starts passkey autofill only once it is shown', async () => {
+  let autofills = 0
+  const c = { ...fakeClient(), autofill() { autofills++; return new Promise(() => {}) } }
+  const el = new SignIn() as unknown as { shown: boolean; client: unknown; connectedCallback(): void; shadowRoot: unknown }
+  el.shown = false
+  mount(el as never, c as never)
+  await tick()
+  relayout()
+  await tick()
+  assert.equal(autofills, 0, 'a hidden element asked for autofill')
+  el.shown = true
+  relayout()
+  await tick()
+  assert.equal(autofills, 1)
+  relayout()
+  await tick()
+  assert.equal(autofills, 1, 'autofill started twice')
+})
+
+test('<tensile-sign-in> that is shown starts passkey autofill at once', async () => {
+  let autofills = 0
+  const c = { ...fakeClient(), autofill() { autofills++; return new Promise(() => {}) } }
+  mount(new SignIn() as never, c as never)
+  await tick()
+  assert.equal(autofills, 1)
 })

@@ -38,6 +38,9 @@ class ShadowRoot {
 
 class HTMLElement extends Node {
   isConnected = true
+  /** Whether the element has a box; set it false to act as if a hidden ancestor hides it. */
+  shown = true
+  getClientRects(): unknown[] { return this.shown ? [{}] : [] }
   shadowRoot: ShadowRoot | null = null
   attachShadow(): ShadowRoot { return (this.shadowRoot = new ShadowRoot()) }
   dispatchEvent(): boolean { return true }
@@ -46,6 +49,16 @@ class HTMLElement extends Node {
 
 const g = globalThis as Record<string, unknown>
 g.HTMLElement = HTMLElement
+const observers = new Set<{ fire(): void }>()
+g.ResizeObserver = class {
+  private cb: () => void
+  constructor(cb: () => void) { this.cb = cb }
+  observe(): void { observers.add(this) }
+  disconnect(): void { observers.delete(this) }
+  fire(): void { this.cb() }
+}
+/** Runs every live ResizeObserver, as a layout change would. */
+export function relayout(): void { for (const o of [...observers]) o.fire() }
 g.CSSStyleSheet = class { replaceSync(): void {} }
 g.CSS = { escape: (s: string) => s }
 g.customElements = { get: () => undefined, define: () => {} }

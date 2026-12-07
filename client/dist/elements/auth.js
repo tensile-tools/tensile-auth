@@ -18,14 +18,43 @@ const passkeyFirst = (o) => o.methods === 'passkey' || (o.methods === 'both' && 
 export class SignIn extends TensileElement {
     static attrs = ['redirect', 'sign-up-href'];
     autofillStarted = false;
+    waiting;
     async load() {
         const o = this.options;
         if (this.autofillStarted || !o.autofill || !hasPasskey(o) || !hasPassword(o))
             return;
+        // A hidden element, such as one inside a signed-out panel that the
+        // page hides while the person is signed in, has no field for the
+        // browser to fill. Asking anyway signs the person in again in the
+        // background on each page load, and runs into the sign-in rate limit.
+        if (!this.hasBox())
+            return this.whenShown();
         this.autofillStarted = true;
         const r = await this.client.autofill();
         if (r.outcome === 'ok')
             this.signedIn(r);
+    }
+    disconnectedCallback() {
+        this.waiting?.disconnect();
+        this.waiting = undefined;
+        super.disconnectedCallback();
+    }
+    /** Whether the element has a box: false inside a hidden or `display: none` ancestor. */
+    hasBox() {
+        return this.getClientRects().length > 0;
+    }
+    /** Starts autofill once the element is shown, for example when the page unhides it. */
+    whenShown() {
+        if (this.waiting || typeof ResizeObserver === 'undefined')
+            return;
+        this.waiting = new ResizeObserver(() => {
+            if (!this.hasBox())
+                return;
+            this.waiting?.disconnect();
+            this.waiting = undefined;
+            void this.load();
+        });
+        this.waiting.observe(this);
     }
     body(o) {
         const custom = o.headlineText.trim();
