@@ -316,6 +316,8 @@ The email and password assessment of 27 November 2026 took its rows from the ASV
 
 Typed email codes and separate code lifetimes (28 November 2026) changed the evidence of 6.4.1, 6.4.3, 6.5.1, 6.5.2, 6.5.4, 6.5.5, 6.6.2, and 6.6.3, and none of their statuses.
 
+The changes in 0.5.0 (7 December 2026) change no row. The `/v1/check` fix binds a resource check to OAuth tokens issued for that resource, which is resource-server behaviour outside the chapters this document covers. The other fixes change how sessions are named and how the TypeScript SDK and browser elements behave, not how a credential is checked or a session is kept.
+
 MCP authorization (28 November 2026, [design](../design/mcp.md)) added evidence to 7.2.1 and both 7.6.2 rows, a pathway, and a row of the cryptographic inventory, and changed no status. Fetching client ID metadata documents is SSRF-prone; the fetcher's address allowlist and limits are invariant 160 in `docs/ARCHITECTURE.md`.
 
 The v0.1.0 reassessment changed these statuses:
