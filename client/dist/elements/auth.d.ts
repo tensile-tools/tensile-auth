@@ -14,7 +14,13 @@ import type { Options } from './config.ts';
 export declare class SignIn extends TensileElement {
     static attrs: string[];
     private autofillStarted;
+    private waiting;
     protected load(): Promise<void>;
+    disconnectedCallback(): void;
+    /** Whether the element has a box: false inside a hidden or `display: none` ancestor. */
+    private hasBox;
+    /** Starts autofill once the element is shown, for example when the page unhides it. */
+    private whenShown;
     protected body(o: Options): Html;
     private ways;
     protected act(name: string): Promise<void>;
