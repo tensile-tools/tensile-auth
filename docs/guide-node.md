@@ -19,7 +19,7 @@ The steps use `http://localhost:3000` for the app and `localhost:8080` for the s
 
 ## 1. Start the server
 
-The server keeps everything in one SQLite file here. Run the same version of the server as of `@tensile-tools/auth`: they share version numbers, and the SDK warns when the server is older. This guide uses 0.4.1 of both.
+The server keeps everything in one SQLite file here. Run the same version of the server as of `@tensile-tools/auth`: they share version numbers, and the SDK warns when the server is older. This guide uses 0.5.0 of both.
 
 1. Create a master key, which seals the server's signing keys:
 
@@ -39,7 +39,7 @@ The server keeps everything in one SQLite file here. Run the same version of the
      -e TENSILE_AUTH_ORIGINS=http://localhost:3000 \
      -e TENSILE_AUTH_PRESET=passkey-only@1 \
      -e TENSILE_AUTH_PASSWORDS__ENABLED=false \
-     ghcr.io/tensile-tools/tensile-auth-server:v0.4.1
+     ghcr.io/tensile-tools/tensile-auth-server:v0.5.0
    ```
 
    The database lives in the Docker volume `tensile-auth-data`, so it survives `docker rm`. `passkey-only@1` needs no mail server. `TENSILE_AUTH_ORIGINS` must be your app's origin exactly: the server refuses any request for another origin.
@@ -64,7 +64,7 @@ To see the server's log, run `docker logs tensile-auth`. To stop it, run `docker
 
 ### Run the server with Go
 
-In a checkout of this repository, at the tag that matches your SDK, for example `git checkout v0.4.1`:
+In a checkout of this repository, at the tag that matches your SDK, for example `git checkout v0.5.0`:
 
 1. Create the master key as in step 1 above.
 
