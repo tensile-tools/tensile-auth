@@ -318,6 +318,8 @@ Typed email codes and separate code lifetimes (28 November 2026) changed the evi
 
 The changes in 0.5.0 (7 December 2026) change no row. The `/v1/check` fix binds a resource check to OAuth tokens issued for that resource, which is resource-server behaviour outside the chapters this document covers. The other fixes change how sessions are named and how the TypeScript SDK and browser elements behave, not how a credential is checked or a session is kept.
 
+The changes in 0.5.1 (8 December 2026) change no row. The release widens the TypeScript SDK's peer dependency range for Hono to include Hono 5, which doesn't change how a credential is checked or a session is kept.
+
 MCP authorization (28 November 2026, [design](../design/mcp.md)) added evidence to 7.2.1 and both 7.6.2 rows, a pathway, and a row of the cryptographic inventory, and changed no status. Fetching client ID metadata documents is SSRF-prone; the fetcher's address allowlist and limits are invariant 160 in `docs/ARCHITECTURE.md`.
 
 The v0.1.0 reassessment changed these statuses:
