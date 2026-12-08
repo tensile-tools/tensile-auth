@@ -1,6 +1,6 @@
 # @tensile-tools/auth/hono
 
-The Hono 4 adapter of `@tensile-tools/auth`. Hono is a peer dependency: the app installs it.
+The Hono 4 and 5 adapter of `@tensile-tools/auth`. Hono is a peer dependency: the app installs it.
 
 ## Use it
 

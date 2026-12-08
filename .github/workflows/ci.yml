@@ -284,6 +284,33 @@ jobs:
       - run: just sdk-example
       - run: just sdk-e2e
 
+  sdk-hono:
+    # The SDK's type check and unit tests with the newest Hono major
+    # installed over the pinned one, so both majors in the hono peer
+    # range stay tested. The sdk job tests the pinned Hono 4.
+    needs: changes
+    if: needs.changes.outputs.sdk == 'true'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: sdk/package-lock.json
+      - name: Install the pinned dependencies, then Hono 5
+        working-directory: sdk
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm install --no-save --no-audit --no-fund --ignore-scripts "hono@^5.0.0"
+          node -p "JSON.parse(require('fs').readFileSync('node_modules/hono/package.json', 'utf8')).version"
+      - name: Type check and unit tests
+        working-directory: sdk
+        run: npm run check && npm test
+
   release-dry-run:
     # Packs the npm packages as the release workflow does, then runs
     # scripts/npm-publish.sh with --dry-run on the tarballs, so a broken

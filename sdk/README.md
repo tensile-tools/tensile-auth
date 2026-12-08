@@ -105,7 +105,7 @@ Set `cache: { ttlMs, maxEntries }` to hold answers for less time or hold fewer o
 |---|---|
 | [`@tensile-tools/auth/next`](next/README.md) | Next.js 16 and later, App Router |
 | [`@tensile-tools/auth/express`](express/README.md) | Express 5 |
-| [`@tensile-tools/auth/hono`](hono/README.md) | Hono 4 |
+| [`@tensile-tools/auth/hono`](hono/README.md) | Hono 4 and 5 |
 
 Each adapter has the same parts: a proxy for the browser routes, a principal, a need, an approvable need, and calls on a person's behalf. Its framework is an optional peer dependency.
 

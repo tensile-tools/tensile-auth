@@ -1,4 +1,4 @@
-// The Hono 4 adapter.
+// The Hono adapter, for Hono 4 and 5.
 
 import type { Context, Handler, MiddlewareHandler } from 'hono'
 
