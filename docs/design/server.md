@@ -484,7 +484,7 @@ One package, `@tensile-tools/auth`, in `sdk/` beside `client/`, with subpath exp
 | `@tensile-tools/auth` | `createTensile`, `check`, the proxy handler, the cache, `webhooks.verify`, the problem and principal types, and `as(subject)` for calls on a person's behalf. Uses only `fetch`, Web Crypto, and Web Streams, so it runs on Node 22 or later, Bun, and Deno |
 | `@tensile-tools/auth/next` | The Next.js adapter |
 | `@tensile-tools/auth/express` | The Express adapter, for Express 5 |
-| `@tensile-tools/auth/hono` | The Hono adapter, for Hono 4 |
+| `@tensile-tools/auth/hono` | The Hono adapter, for Hono 4 and 5 |
 
 ```text
 sdk/
@@ -558,7 +558,7 @@ app.delete('/repos/:id',
 | Types | `tsc --noEmit`; the generated file matches the document; the client's problem types match the generated ones in both directions | Every pull request |
 | Contract | The SDK against the server image built from the same commit, with Postgres 18, through `docker compose`: every `/v1` route, every refusal shape, and the proxied `/auth` routes | Every pull request, `just sdk-e2e` |
 | End to end | Playwright with Chromium's virtual authenticator against `examples/next`: passkey sign-up, sign-in, step-up on a stale session, an agent's approval tapped through, and a revocation from a second browser refusing the next request | Every pull request |
-| Frameworks | The contract and end-to-end suites against Next.js `latest`, `canary`, and `rc`; Express 5; Hono 4 on Node and Bun; on Node 22 and 24 | Pinned versions on every pull request; `next@canary` and `next@rc` daily on a schedule, which opens an issue when it fails |
+| Frameworks | The contract and end-to-end suites against Next.js `latest`, `canary`, and `rc`; Express 5; Hono 4 on Node and Bun, and Hono 5 for the type check and unit tests; on Node 22 and 24 | Pinned versions on every pull request; `next@canary` and `next@rc` daily on a schedule, which opens an issue when it fails |
 | Server | Go integration tests for each startup refusal, the shutdown order, the readiness checks, and `authtest.Routes` over the server's Mux; a container smoke test that checks UID 65532, a read-only root file system, and `/readyz` | Every pull request, in `just ci` and `just test-pg` |
 | Release | `cosign verify` and `docker buildx imagetools inspect` show a signature, an SBOM, and provenance for both architectures | Every version tag |
 
