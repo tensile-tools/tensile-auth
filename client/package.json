@@ -1,6 +1,6 @@
 {
   "name": "@tensile-tools/auth-client",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Browser client for tensile-auth, like Better Auth but built for AI agents: passkey ceremonies with honest outcomes, one problem shape, step-up and approval challenges, password-manager sync, and tab sync.",
   "license": "Apache-2.0",
   "keywords": [

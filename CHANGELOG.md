@@ -4,6 +4,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). V
 
 ## Unreleased
 
+## 0.5.1 - 2026-12-08
+
+The TypeScript SDK installs next to Hono 5. The Go module and the server are the same as 0.5.0.
+
 ### Fixed
 
 - **`@tensile-tools/auth` installs next to Hono 5.** The SDK's peer range for `hono` was `^4.0.0`, so `npm install` in an app on Hono 5 stopped with `ERESOLVE`. The range is `^4.0.0 || ^5.0.0`; the Hono adapter needed no code change, and CI runs the SDK's type check and unit tests against Hono 5 as well as the pinned Hono 4.

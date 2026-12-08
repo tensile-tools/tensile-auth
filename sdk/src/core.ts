@@ -15,7 +15,7 @@ import { answerHook, verifyWebhook, type HookAnswer, type WebhookEvent, type Web
 export type { Action, Agent, ApprovalCreated, CheckRequestInfo, CheckResult, Credential, Delegated, Meta, Principal, Session, User, WireNeed }
 
 /** The SDK's version, sent as `Tensile-Auth-SDK`. It is the version of the Go module, the image, and the browser client. */
-export const sdkVersion = '0.5.0'
+export const sdkVersion = '0.5.1'
 
 /** The API version the SDK was written against. */
 export const apiVersion = 'v1'
