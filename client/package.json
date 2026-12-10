@@ -14,7 +14,7 @@
     "ai-agents",
     "approvals"
   ],
-  "homepage": "https://auth.tensile.tools/docs/guides/browser-client/",
+  "homepage": "https://auth.tensile.tools/docs/guides/browser-client",
   "bugs": {
     "url": "https://github.com/tensile-tools/tensile-auth/issues"
   },
