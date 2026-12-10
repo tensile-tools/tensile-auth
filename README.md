@@ -11,7 +11,7 @@ Like Better Auth, but built for agents. Open source, for Go and TypeScript.
 
 A person signs in with a passkey. Each agent they hand work to gets its own narrower, shorter-lived session. When an agent tries something risky, the person approves that exact action with one tap, and the agent runs it once.
 
-Read the [docs](https://auth.tensile.tools/docs/), start with the [quickstart](#quickstart), or point your coding agent at [`llms.txt`](llms.txt).
+Read the [docs](https://auth.tensile.tools/docs), start with the [quickstart](#quickstart), or point your coding agent at [`llms.txt`](llms.txt).
 
 ## The idea in code
 
@@ -45,7 +45,7 @@ mux.Handle("DELETE /repos/{id}", authhttp.Public, authhttp.Approvable(auth.Need{
 2. **The person taps.** They open the link and approve with a passkey, which signs that exact action.
 3. **It runs once.** The agent's retry waits for the decision, runs the route once, and leaves a signed receipt in the audit log.
 
-The [approvals guide](https://auth.tensile.tools/docs/guides/approvals/) covers waiting, notifications, and serverless apps.
+The [approvals guide](https://auth.tensile.tools/docs/guides/approvals) covers waiting, notifications, and serverless apps.
 
 ## Quickstart
 
@@ -100,7 +100,7 @@ Passkeys, two-step sign-in, recovery codes, sign-in with Google, GitHub, or any 
 
 ## How it compares
 
-tensile-auth is an embedded framework: it runs inside your Go binary and stores users in your database. Each row was checked against the project's own repository, docs, or pricing page on 23 November 2026 and again on 3 December 2026; [the full comparison](https://auth.tensile.tools/blog/choosing-a-go-authentication-library/) explains each one.
+tensile-auth is an embedded framework: it runs inside your Go binary and stores users in your database. Each row was checked against the project's own repository, docs, or pricing page on 23 November 2026 and again on 3 December 2026; [the full comparison](https://auth.tensile.tools/blog/choosing-a-go-authentication-library) explains each one.
 
 | Project | Runs as | Licence | Passkeys | Choose it when |
 |---|---|---|---|---|
@@ -113,7 +113,7 @@ tensile-auth is an embedded framework: it runs inside your Go binary and stores 
 | [Keycloak](https://github.com/keycloak/keycloak) | A server you operate | Apache-2.0 | Yes | You need SAML, LDAP, and enterprise single sign-on |
 | Auth0, Clerk, WorkOS | A hosted service | Proprietary | Yes; on Clerk's paid plans, and in WorkOS's hosted sign-in | You'd rather pay than operate identity |
 
-[Better Auth](https://github.com/better-auth/better-auth) (MIT) runs inside your own TypeScript server and has no Go SDK. It adds agents with its [Agent Auth plugin](https://better-auth.com/docs/plugins/agent-auth), which its docs call not yet stable, and keeps its stored audit log in its [paid hosted service](https://better-auth.com/pricing). Choose it when your whole app is TypeScript, or you need organizations, SAML, or SCIM today. These facts were checked on 5 December 2026; [the Better Auth comparison](https://auth.tensile.tools/compare/better-auth/) explains each one.
+[Better Auth](https://github.com/better-auth/better-auth) (MIT) runs inside your own TypeScript server and has no Go SDK. It adds agents with its [Agent Auth plugin](https://better-auth.com/docs/plugins/agent-auth), which its docs call not yet stable, and keeps its stored audit log in its [paid hosted service](https://better-auth.com/pricing). Choose it when your whole app is TypeScript, or you need organizations, SAML, or SCIM today. These facts were checked on 5 December 2026; [the Better Auth comparison](https://auth.tensile.tools/compare/better-auth) explains each one.
 
 tensile-auth has no SAML, no SCIM, no organizations, and no external security audit, and it is pre-1.0.
 

@@ -17,7 +17,7 @@
     "express",
     "hono"
   ],
-  "homepage": "https://auth.tensile.tools/docs/sdk/core/",
+  "homepage": "https://auth.tensile.tools/docs/sdk/core",
   "bugs": {
     "url": "https://github.com/tensile-tools/tensile-auth/issues"
   },
