@@ -11,6 +11,7 @@ One design document per feature: the problem, the decisions, and the tests that 
 | [`oauth.md`](oauth.md) | OAuth 2, OIDC, personal access tokens, the device flow, and token exchange |
 | [`mcp.md`](mcp.md) | MCP authorization and the `mcpauth` package |
 | [`mcp-existing-auth.md`](mcp-existing-auth.md) | MCP authorization for applications that already sign people in |
+| [`existing-apps.md`](existing-apps.md) | Router adapters, app-owned sessions, and throttling errors for applications that already sign people in |
 | [`agent-signup.md`](agent-signup.md) | Agent self-signup and claims |
 | [`dpop.md`](dpop.md) | Proof of possession for agent tokens |
 | [`federation.md`](federation.md) | Sign-in through external identity providers with safe account linking |

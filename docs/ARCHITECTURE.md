@@ -329,6 +329,7 @@ Invariant numbers follow the order in which invariants were added, not the table
 - [Export and import design](design/export.md): the encrypted export file, `TransferStore`, bcrypt hashes from other products, the import sources, and invariants 177 to 181.
 - [Presets design](design/presets.md): the four versioned presets, what each expands to, the ASVS level each reaches, nudges, the recovery gate, and invariants 153 to 156.
 - [MCP authorization design](design/mcp.md): resource indicators, `iss` on every authorization response, client ID metadata documents with an SSRF-safe fetcher, consent rules, registration behind a flag, the `mcpauth` package for go-sdk servers, connections, and invariants 157 to 166.
+- [Existing applications design](design/existing-apps.md): router adapters for Echo, Gin, and Chi, app-owned sessions with asserted methods, rate-limit refusals as 429, the agent recipe, and the invariants planned for them.
 - [Proof of possession design](design/dpop.md): agent sessions bound to keys, DPoP proof checks, replay caches, and invariants 83 to 89.
 - [OpenID conformance](security/oidc-conformance.md): how the conformance suite runs against the provider, and its results.
 - [OWASP ASVS 5.0 self-assessment](security/asvs-5.0.md): V6, V7, and the parts of V11 and V16 that apply, with deviations, session lifetimes, federated sessions, and the cryptographic inventory.
