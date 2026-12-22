@@ -14,7 +14,7 @@ require (
 	github.com/ncruces/go-sqlite3 v0.39.0
 	github.com/redis/go-redis/v9 v9.24.1
 	github.com/zitadel/oidc/v3 v3.55.1
-	golang.org/x/crypto v0.60.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/term v0.49.0
 	golang.org/x/text v0.45.0
