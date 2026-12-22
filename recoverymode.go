@@ -183,6 +183,8 @@ type UndoResult struct {
 	Password bool `json:"password"`
 	// Email is true when an address set or changed since was deleted.
 	Email bool `json:"email"`
+	// Identities is how many external identities were unlinked.
+	Identities int `json:"identities"`
 }
 
 // UndoRecovery reverses a recovery sign-in that the person behind by says
@@ -197,6 +199,8 @@ type UndoResult struct {
 //   - removes every passkey and TOTP factor added since
 //   - deletes a password set or changed since, and an address added or
 //     changed since, when the store is an [EmailStore]
+//   - unlinks every external identity linked since, when the store is an
+//     [IdentityStore]
 //   - deletes the account's remaining recovery codes, which may have
 //     leaked together; generate a new set from by's session next
 //
@@ -221,18 +225,18 @@ func (s *Service) UndoRecovery(ctx context.Context, by Principal, recovered Sess
 		return UndoResult{}, ErrNotFound
 	}
 	at := list[i].At
-	res, err := s.undoSessions(ctx, by, recovered, at)
-	if err != nil {
-		return res, err
-	}
-	if aerr := s.undoAgents(ctx, by.User, at, &res); aerr != nil {
-		return res, aerr
-	}
-	if ferr := s.undoFactors(ctx, fs, by, at, &res); ferr != nil {
-		return res, ferr
-	}
-	if eerr := s.undoEmail(ctx, by, at, &res); eerr != nil {
-		return res, eerr
+	// A factor added since the recovery can start a session between the
+	// pass over sessions and the pass over factors, and that session can add
+	// another factor. So repeat until a round finds nothing left to undo.
+	var res UndoResult
+	for range maxUndoRounds {
+		before := res
+		if uerr := s.undoRound(ctx, fs, by, recovered, at, &res); uerr != nil {
+			return res, uerr
+		}
+		if res == before {
+			break
+		}
 	}
 	detail, err := json.Marshal(res)
 	if err != nil {
@@ -249,30 +253,50 @@ func (s *Service) UndoRecovery(ctx context.Context, by Principal, recovered Sess
 	return res, nil
 }
 
+// maxUndoRounds bounds the rounds of [Service.UndoRecovery]. Without
+// anyone racing it, the second round finds nothing.
+const maxUndoRounds = 5
+
+// undoRound undoes everything it finds that was created at or after at.
+func (s *Service) undoRound(ctx context.Context, fs FactorStore, by Principal, recovered SessionID, at time.Time, res *UndoResult) error {
+	if err := s.undoSessions(ctx, by, recovered, at, res); err != nil {
+		return err
+	}
+	if err := s.undoAgents(ctx, by.User, at, res); err != nil {
+		return err
+	}
+	if err := s.undoFactors(ctx, fs, by, at, res); err != nil {
+		return err
+	}
+	if err := s.undoEmail(ctx, by, at, res); err != nil {
+		return err
+	}
+	return s.undoIdentities(ctx, by, at, res)
+}
+
 // undoSessions revokes the recovered session and every session of by's
 // account created at or after at, except by's own. It returns
 // [ErrUndoNotAllowed] when by's session isn't from before at.
-func (s *Service) undoSessions(ctx context.Context, by Principal, recovered SessionID, at time.Time) (UndoResult, error) {
+func (s *Service) undoSessions(ctx context.Context, by Principal, recovered SessionID, at time.Time, res *UndoResult) error {
 	sessions, err := s.Sessions(ctx, by.User)
 	if err != nil {
-		return UndoResult{}, err
+		return err
 	}
 	mine := slices.IndexFunc(sessions, func(si SessionInfo) bool { return si.ID == by.Session })
 	if by.Session == recovered || mine < 0 || !sessions[mine].CreatedAt.Before(at) || slices.Contains(by.Methods, MethodRecovery) {
-		return UndoResult{}, ErrUndoNotAllowed
+		return ErrUndoNotAllowed
 	}
-	var res UndoResult
 	for i := range sessions {
 		si := &sessions[i]
 		if si.ID == by.Session || !si.RevokedAt.IsZero() || (si.ID != recovered && si.CreatedAt.Before(at)) {
 			continue
 		}
 		if rerr := s.Revoke(ctx, si.ID); rerr != nil && !errors.Is(rerr, ErrNotFound) {
-			return res, rerr
+			return rerr
 		}
 		res.Sessions++
 	}
-	return res, nil
+	return nil
 }
 
 func (s *Service) undoAgents(ctx context.Context, u UserID, at time.Time, res *UndoResult) error {
@@ -372,5 +396,41 @@ func (s *Service) undoEmail(ctx context.Context, by Principal, at time.Time, res
 	}
 	s.emit(ctx, ev)
 	res.Email = true
+	return nil
+}
+
+// undoIdentities unlinks every external identity linked at or after at, so
+// a stolen recovery code can't leave a way to sign in behind. It does
+// nothing for a store that isn't an [IdentityStore].
+func (s *Service) undoIdentities(ctx context.Context, by Principal, at time.Time, res *UndoResult) error {
+	is, ok := s.store.(IdentityStore)
+	if !ok {
+		return nil
+	}
+	ids, err := is.ListIdentities(ctx, by.User)
+	if err != nil {
+		return fmt.Errorf("auth: listing identities: %w", err)
+	}
+	for i := range ids {
+		r := &ids[i]
+		if r.CreatedAt.Before(at) {
+			continue
+		}
+		// The pseudonym is the one the federation package puts in its labels.
+		factor := "federated"
+		if s.auditKeySet {
+			factor += ":" + s.Pseudonym("federated-factor", []byte(r.Issuer), []byte(r.Subject))
+		}
+		ev := Event{Client: ClientFrom(ctx), Actor: ActorFrom(ctx), Kind: EventIdentityUnlinked, At: s.now(), User: by.User, Session: by.Session, Factor: factor}
+		derr := is.DeleteIdentity(ctx, by.User, r.Issuer, r.Subject, ev)
+		if errors.Is(derr, ErrNotFound) {
+			continue
+		}
+		if derr != nil {
+			return fmt.Errorf("auth: unlinking an identity: %w", derr)
+		}
+		s.emit(ctx, ev)
+		res.Identities++
+	}
 	return nil
 }

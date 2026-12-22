@@ -4,6 +4,19 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). V
 
 ## Unreleased
 
+### Security
+
+Fixes from an internal audit. Each one has a test that fails without it.
+
+- **Undoing a recovery unlinks external identities linked since.** `UndoRecovery` removed the passkeys, TOTP, password, and address added after a recovery, but not a Google, GitHub, or OpenID Connect account. Someone who used a stolen recovery code could link their own account and sign in again after the undo. `UndoResult` adds `Identities`.
+- **Undoing a recovery ends sessions that start while it runs.** A passkey added since the recovery could start a session after the undo had revoked sessions and before it removed the passkey. `UndoRecovery` repeats until it finds nothing left to undo.
+- **`Elevate` refuses a federated proof beside a password.** On an account with a passkey or TOTP, a password alone and a federated proof alone were each refused, but both together were accepted. `Elevate` refuses any federated proof, as `StepUp` does.
+- **An approval refuses an action that isn't UTF-8.** Two actions that differed only in invalid UTF-8 bytes, such as two raw file names, had the same digest, so an approval for one redeemed for the other. Requesting or redeeming such an action fails. Encode raw bytes first, for example with `url.PathEscape`.
+- **The admin prefix holds for encoded slashes.** With `WithAdminPrefix("/admin/")` and a public wildcard route such as `/{section}/{id}`, a request for `/admin/..%2Fusers` reached the wildcard route without the admin need. Routes registered under the prefix kept their own need.
+- **A client that hangs up can't block JWT verification.** `mcpauth.JWT` fetched the issuer's keys under the request's context. A client that disconnected during the fetch made the verifier refuse every token for `MinRefetch`, 1 minute by default.
+- **A client that hangs up can't fail another client's sign-in.** A shared fetch of a client ID metadata document ended with the request that started it, and every request waiting for it got a 503.
+- **Device code requests can't skip the rate limit.** Adding the device `grant_type` to a request for a device code, or to a revocation, from a public client skipped the limiter. Only polling the token endpoint is exempt.
+
 ## 0.5.1 - 2026-12-08
 
 The TypeScript SDK installs next to Hono 5. The Go module and the server are the same as 0.5.0.
