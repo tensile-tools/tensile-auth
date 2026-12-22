@@ -81,19 +81,37 @@ func (m *Mux) Configure(opts ...Option) {
 // route serves it.
 var adminNeed = auth.Need{Action: "authhttp.admin", Assurance: auth.AssuranceMulti, Human: true}
 
-// guardAdmin refuses every request whose cleaned path is under the admin
-// prefix unless it meets adminNeed. It runs before routing, so a route
+// guardAdmin refuses every request whose path is under the admin prefix,
+// decoded and cleaned or as ServeMux splits it into segments, unless it meets adminNeed. It runs before routing, so a route
 // pattern with a host, a wildcard, or a missing trailing slash can't serve
 // an admin path without it.
 func (m *Mux) guardAdmin(next http.Handler) http.Handler {
 	guarded := RequireNeed(adminNeed)(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if underPrefix(path.Clean("/"+r.URL.Path), m.cfg.admin) {
+		if underPrefix(path.Clean("/"+r.URL.Path), m.cfg.admin) || routesUnder(r.URL, m.cfg.admin) {
 			guarded.ServeHTTP(w, r)
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// routesUnder reports whether ServeMux matches u's path segment by segment
+// under prefix. ServeMux splits the escaped path, so in
+// "/admin/..%2Fusers" the first segment is "admin" and the second is
+// "../users", although the decoded path cleans to "/users".
+func routesUnder(u *url.URL, prefix string) bool {
+	want := strings.Split(strings.Trim(prefix, "/"), "/")
+	got := strings.Split(strings.TrimPrefix(path.Clean("/"+u.EscapedPath()), "/"), "/")
+	if len(got) < len(want) {
+		return false
+	}
+	for i, w := range want {
+		if seg, err := url.PathUnescape(got[i]); err != nil || seg != w {
+			return false
+		}
+	}
+	return true
 }
 
 // underPrefix reports whether p is prefix or under it, with or without
