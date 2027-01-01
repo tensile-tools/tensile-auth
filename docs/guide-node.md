@@ -39,7 +39,7 @@ The server keeps everything in one SQLite file here. Run the same version of the
      -e TENSILE_AUTH_ORIGINS=http://localhost:3000 \
      -e TENSILE_AUTH_PRESET=passkey-only@1 \
      -e TENSILE_AUTH_PASSWORDS__ENABLED=false \
-     ghcr.io/tensile-tools/tensile-auth-server:v0.5.1
+     ghcr.io/tensile-tools/tensile-auth-server:v0.5.2
    ```
 
    The database lives in the Docker volume `tensile-auth-data`, so it survives `docker rm`. `passkey-only@1` needs no mail server. `TENSILE_AUTH_ORIGINS` must be your app's origin exactly: the server refuses any request for another origin.
@@ -64,7 +64,7 @@ To see the server's log, run `docker logs tensile-auth`. To stop it, run `docker
 
 ### Run the server with Go
 
-In a checkout of this repository, at the tag that matches your SDK, for example `git checkout v0.5.1`:
+In a checkout of this repository, at the tag that matches your SDK, for example `git checkout v0.5.2`:
 
 1. Create the master key as in step 1 above.
 

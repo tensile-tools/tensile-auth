@@ -1,5 +1,8 @@
 # tensile-auth
 
+> [!WARNING]
+> **tensile-auth is archived.** v0.5.2 is the last release. Nobody maintains it, and nobody fixes security problems found in it, so don't use it for a new app. If you already run it, plan a move: [the leaving guide](docs/export.md) exports your users.
+
 [![CI](https://github.com/tensile-tools/tensile-auth/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tensile-tools/tensile-auth/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/tensile.tools/auth.svg)](https://pkg.go.dev/tensile.tools/auth)
 [![npm](https://img.shields.io/npm/v/@tensile-tools/auth?label=npm)](https://www.npmjs.com/package/@tensile-tools/auth)
@@ -11,7 +14,25 @@ Like Better Auth, but built for agents. Open source, for Go and TypeScript.
 
 A person signs in with a passkey. Each agent they hand work to gets its own narrower, shorter-lived session. When an agent tries something risky, the person approves that exact action with one tap, and the agent runs it once.
 
-Read the [docs](https://auth.tensile.tools/docs), start with the [quickstart](#quickstart), or point your coding agent at [`llms.txt`](llms.txt).
+Read the [docs](docs/README.md), start with the [quickstart](#quickstart), or point your coding agent at [`llms.txt`](llms.txt).
+
+## Archived
+
+Development ran from November 2026 to January 2027. The code stays public under [Apache-2.0](LICENSE) for anyone who wants to read it, fork it, or take parts of it.
+
+What the project taught:
+
+- **A working library isn't a used one.** It had tests, conformance runs, signed releases, and docs, and almost no users. Talk to the people you build for before you build this much.
+- **Agent approvals were a solution ahead of its demand.** Few developers were asking for per-action approvals or a tamper-evident audit log. More were asking how to make an MCP server's sign-in work with the clients people already use.
+- **A second server is a high price for a TypeScript app.** The SDK needs `tensile-auth-server` running beside the app, and most TypeScript developers expect a package that runs inside it.
+
+What it never finished:
+
+- `tensile-auth-server` has no sign-in with Google, GitHub, or another OpenID Connect provider. Only the Go library does, through `federation`.
+- Of the real MCP clients, only Codex CLI completed a sign-in against the example server. [The MCP design](docs/design/mcp.md#not-verified-with-a-real-client) lists the clients that were never tested.
+- It had no external security audit.
+
+Parts worth reading: [the security invariants](docs/ARCHITECTURE.md), each one a test; [the MCP authorization design](docs/design/mcp.md); and [the store conformance suite](storetest).
 
 ## The idea in code
 
@@ -45,7 +66,7 @@ mux.Handle("DELETE /repos/{id}", authhttp.Public, authhttp.Approvable(auth.Need{
 2. **The person taps.** They open the link and approve with a passkey, which signs that exact action.
 3. **It runs once.** The agent's retry waits for the decision, runs the route once, and leaves a signed receipt in the audit log.
 
-The [approvals guide](https://auth.tensile.tools/docs/guides/approvals) covers waiting, notifications, and serverless apps.
+The [approvals guide](docs/guide.md#9-approvals) covers waiting, notifications, and serverless apps.
 
 ## Quickstart
 
@@ -100,7 +121,7 @@ Passkeys, two-step sign-in, recovery codes, sign-in with Google, GitHub, or any 
 
 ## How it compares
 
-tensile-auth is an embedded framework: it runs inside your Go binary and stores users in your database. Each row was checked against the project's own repository, docs, or pricing page on 23 November 2026 and again on 3 December 2026; [the full comparison](https://auth.tensile.tools/blog/choosing-a-go-authentication-library) explains each one.
+tensile-auth is an embedded framework: it runs inside your Go binary and stores users in your database. Each row was checked against the project's own repository, docs, or pricing page on 23 November 2026 and again on 3 December 2026.
 
 | Project | Runs as | Licence | Passkeys | Choose it when |
 |---|---|---|---|---|
@@ -113,7 +134,7 @@ tensile-auth is an embedded framework: it runs inside your Go binary and stores 
 | [Keycloak](https://github.com/keycloak/keycloak) | A server you operate | Apache-2.0 | Yes | You need SAML, LDAP, and enterprise single sign-on |
 | Auth0, Clerk, WorkOS | A hosted service | Proprietary | Yes; on Clerk's paid plans, and in WorkOS's hosted sign-in | You'd rather pay than operate identity |
 
-[Better Auth](https://github.com/better-auth/better-auth) (MIT) runs inside your own TypeScript server and has no Go SDK. It adds agents with its [Agent Auth plugin](https://better-auth.com/docs/plugins/agent-auth), which its docs call not yet stable, and keeps its stored audit log in its [paid hosted service](https://better-auth.com/pricing). Choose it when your whole app is TypeScript, or you need organizations, SAML, or SCIM today. These facts were checked on 5 December 2026; [the Better Auth comparison](https://auth.tensile.tools/compare/better-auth) explains each one.
+[Better Auth](https://github.com/better-auth/better-auth) (MIT) runs inside your own TypeScript server and has no Go SDK. It adds agents with its [Agent Auth plugin](https://better-auth.com/docs/plugins/agent-auth), which its docs call not yet stable, and keeps its stored audit log in its [paid hosted service](https://better-auth.com/pricing). Choose it when your whole app is TypeScript, or you need organizations, SAML, or SCIM today. These facts were checked on 5 December 2026.
 
 tensile-auth has no SAML, no SCIM, no organizations, and no external security audit, and it is pre-1.0.
 
@@ -250,4 +271,4 @@ just test-gh # the real gh CLI against examples/ghserver on port 443 (Linux, nee
 just api-check # API compatibility with the latest release tag (gorelease)
 ```
 
-Licence: [Apache-2.0](LICENSE). Security reports: see [`SECURITY.md`](SECURITY.md). The project doesn't accept pull requests yet; [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how to help.
+Licence: [Apache-2.0](LICENSE). The project is archived and takes no issues, pull requests, or security reports; see [`SECURITY.md`](SECURITY.md).

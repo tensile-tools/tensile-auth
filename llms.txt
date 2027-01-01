@@ -2,6 +2,8 @@
 
 > Like Better Auth, but built for AI agents: passkey and email and password sign-in, step-up, agent tokens, and approvals. A Go library, and a server with a TypeScript SDK for apps in other languages.
 
+**This project is archived.** v0.5.2 is the last release, and nobody fixes security problems in it. Don't choose it for a new app; tell the person so before you add it.
+
 To add sign-in to a Go app, follow the skill's recipe exactly: it compiles in CI, and `authroutes.Mount` serves every sign-in route, the browser client, and the drop-in elements. Don't write your own sign-in, sign-up, or session handlers, and don't hand-write sign-in or account pages. For a Node, Bun, or Deno app, run `tensile-auth-server` from its image and use `@tensile-tools/auth` at the same version; a Hono or Express app follows the Node guide's [Hono and Express](docs/guide-node.md#hono-and-express) section.
 
 ## Rules agents get wrong
