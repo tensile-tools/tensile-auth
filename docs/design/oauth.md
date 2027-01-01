@@ -187,7 +187,7 @@ ID tokens are signed with the configured key (`RS256` or `ES256`), last 1 hour, 
 
 ## The example server and the gh check
 
-`examples/ghserver` serves the provider with `oauth.GitHubCLI()`, a device page, a demo sign-in, `X-OAuth-Scopes` through `authhttp`, and the three API endpoints `gh` needs: `GET /api/v3/`, `GET /api/v3/user`, and `POST /api/graphql` for `viewer { login }`.
+`examples/ghserver` serves the provider with `oauth.GitHubCLI()`, a device page, a demo sign-in, `X-OAuth-Scopes` through `authhttp`, and the four API endpoints `gh` needs: `GET /api/v3/meta`, `GET /api/v3/`, `GET /api/v3/user`, and `POST /api/graphql` for `viewer { login }`.
 
 `TestRealGH` runs the real `gh` binary against it over HTTPS on port 443, with a throwaway `GH_CONFIG_DIR` and a test certificate in `SSL_CERT_FILE`: `gh auth login --hostname localhost --web` with the test approving the device code, `gh auth status`, `gh api user`, and `gh auth login --with-token` with a PAT. It runs only when `TENSILE_AUTH_GH_E2E=1`, because it needs port 443 and Linux certificate handling; CI runs it in the `gh-e2e` job.
 

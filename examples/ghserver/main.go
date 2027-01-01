@@ -242,6 +242,7 @@ func New(cfg Config) (*App, error) {
 	api := func(h http.HandlerFunc) http.Handler { return session(authhttp.Require(h)) }
 	mux.Handle("GET /api/v3/{$}", api(a.apiRoot))
 	mux.Handle("GET /api/v3/user", api(a.apiUser))
+	mux.HandleFunc("GET /api/v3/meta", a.apiMeta)
 	mux.Handle("POST /api/graphql", api(a.graphql))
 	a.Handler = clientKey(mux)
 	return a, nil
@@ -452,6 +453,13 @@ func writeJSON(w http.ResponseWriter, v any) {
 // apiRoot is GET /api/v3/, which gh calls to read X-OAuth-Scopes.
 func (a *App) apiRoot(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, map[string]string{"current_user_url": a.url("/api/v3/user")})
+}
+
+// apiMeta is GET /api/v3/meta, which gh 2.108 and later reads before it
+// signs in. It needs no sign-in. Below version 3.23.0, gh doesn't ask for
+// expiring credentials, which this server doesn't offer.
+func (*App) apiMeta(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]string{"installed_version": "3.22.0"})
 }
 
 func (a *App) url(path string) string {

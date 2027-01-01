@@ -147,7 +147,14 @@ func TestGitHubEndpoints(t *testing.T) {
 	if !strings.HasPrefix(access, "tso_") {
 		t.Fatalf("token response = %v", tok)
 	}
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/api/v3/", http.NoBody)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/api/v3/meta", http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if meta := decode(t, c, req); meta["installed_version"] != "3.22.0" {
+		t.Fatalf("GET /api/v3/meta without a token = %v", meta)
+	}
+	req, err = http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/api/v3/", http.NoBody)
 	if err != nil {
 		t.Fatal(err)
 	}

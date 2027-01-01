@@ -4,6 +4,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). V
 
 ## Unreleased
 
+## 0.5.2 - 2027-01-01
+
+The last release. tensile-auth is archived and gets no further fixes, security fixes included; see the [README](README.md#archived).
+
 ### Security
 
 Fixes from an internal audit. Each one has a test that fails without it.
@@ -16,6 +20,10 @@ Fixes from an internal audit. Each one has a test that fails without it.
 - **A client that hangs up can't block JWT verification.** `mcpauth.JWT` fetched the issuer's keys under the request's context. A client that disconnected during the fetch made the verifier refuse every token for `MinRefetch`, 1 minute by default.
 - **A client that hangs up can't fail another client's sign-in.** A shared fetch of a client ID metadata document ended with the request that started it, and every request waiting for it got a 503.
 - **Device code requests can't skip the rate limit.** Adding the device `grant_type` to a request for a device code, or to a revocation, from a public client skipped the limiter. Only polling the token endpoint is exempt.
+
+### Fixed
+
+- **`examples/ghserver` signs in gh 2.108.** That version reads `GET /api/v3/meta` before it signs in, and stopped with a 404.
 
 ## 0.5.1 - 2026-12-08
 
@@ -33,8 +41,8 @@ This release adds to the API and changes nothing that existing code uses. The Fi
 
 ### Highlights
 
-- **Agent-written apps work on the first try.** Running the setup prompt in empty Go and Next.js apps found three bugs, all fixed: `auth.gate` with `matcher: ['/']` sent the sign-in page to itself, `<tensile-sign-in>` in a hidden panel started passkey autofill until the server answered 429, and the Node guide had no sign-out. `auth.gate` also gains a `public` option for paths that stay open inside a matched area. [Docs](https://auth.tensile.tools/docs/sdk/nextjs)
-- **`/v1/check` with `resource` accepts only tokens for that resource.** A session or a personal access token no longer passes a check meant for an MCP server's OAuth tokens. [Docs](https://auth.tensile.tools/docs/guides/mcp)
+- **Agent-written apps work on the first try.** Running the setup prompt in empty Go and Next.js apps found three bugs, all fixed: `auth.gate` with `matcher: ['/']` sent the sign-in page to itself, `<tensile-sign-in>` in a hidden panel started passkey autofill until the server answered 429, and the Node guide had no sign-out. `auth.gate` also gains a `public` option for paths that stay open inside a matched area. [Docs](docs/guide-node.md)
+- **`/v1/check` with `resource` accepts only tokens for that resource.** A session or a personal access token no longer passes a check meant for an MCP server's OAuth tokens. [Docs](docs/guide.md#mcp-servers)
 
 ### Fixed
 
@@ -75,8 +83,8 @@ This release changes the API: `password.New` needs an audit key, and exports ref
 
 ### Highlights
 
-- **Post-quantum exports.** An export of your users is encrypted only to hybrid ML-KEM-768 + X25519 keys or a passphrase, so password hashes and second-factor secrets in it stay safe even from a future quantum computer. [Docs](https://auth.tensile.tools/docs/migrate/export)
-- **Audit logs that don't name people.** Addresses and federated identities in the audit log are HMAC pseudonyms under a secret audit key, so a copy of the log can't be matched against a list of addresses or GitHub user IDs. [Docs](https://auth.tensile.tools/docs/reference/cryptography)
+- **Post-quantum exports.** An export of your users is encrypted only to hybrid ML-KEM-768 + X25519 keys or a passphrase, so password hashes and second-factor secrets in it stay safe even from a future quantum computer. [Docs](docs/export.md)
+- **Audit logs that don't name people.** Addresses and federated identities in the audit log are HMAC pseudonyms under a secret audit key, so a copy of the log can't be matched against a list of addresses or GitHub user IDs. [Docs](docs/security/cryptography.md)
 
 ### Security
 
@@ -101,12 +109,12 @@ The first public release. The Go module moves to `tensile.tools/auth`, and the T
 
 ### Highlights
 
-- **Approvals.** When your agent tries something risky, it gets a link instead of a yes. You tap your passkey on that exact action, and the agent continues, once, with a signed receipt. [Docs](https://auth.tensile.tools/docs/guides/approvals)
-- **Drop-in screens.** Ten Web Components for sign-in, sign-up, approvals, sessions, two-step setup, and recovery. They need no framework and no build step, and `authroutes.Mount` serves them. [Docs](https://auth.tensile.tools/docs/guides/elements)
-- **Email and password.** Sign-in held to OWASP ASVS 5.0 Level 2. No account exists until the address is confirmed, and hashes are Argon2id. [Docs](https://auth.tensile.tools/docs/guides/email-and-passwords)
-- **MCP authorization.** `mcpauth` protects an MCP server built on the official Go SDK: each token works for one server, and each tool checks its own scopes. It also works when your app already has its own sign-in. [Docs](https://auth.tensile.tools/docs/guides/mcp)
-- **Device-bound sessions.** In browsers that support DBSC, a stolen cookie stops working within minutes and can't be renewed on another device. It is opt-in. [Docs](https://auth.tensile.tools/docs/guides/sessions)
-- **Import from Auth0, Clerk, or Supabase.** One command brings your users across in one transaction. Their bcrypt passwords keep working and move to Argon2id at the next sign-in. [Docs](https://auth.tensile.tools/docs/migrate/import)
+- **Approvals.** When your agent tries something risky, it gets a link instead of a yes. You tap your passkey on that exact action, and the agent continues, once, with a signed receipt. [Docs](docs/guide.md#9-approvals)
+- **Drop-in screens.** Ten Web Components for sign-in, sign-up, approvals, sessions, two-step setup, and recovery. They need no framework and no build step, and `authroutes.Mount` serves them. [Docs](client/src/elements/README.md)
+- **Email and password.** Sign-in held to OWASP ASVS 5.0 Level 2. No account exists until the address is confirmed, and hashes are Argon2id. [Docs](docs/guide.md#email-and-passwords)
+- **MCP authorization.** `mcpauth` protects an MCP server built on the official Go SDK: each token works for one server, and each tool checks its own scopes. It also works when your app already has its own sign-in. [Docs](docs/guide.md#mcp-servers)
+- **Device-bound sessions.** In browsers that support DBSC, a stolen cookie stops working within minutes and can't be renewed on another device. It is opt-in. [Docs](docs/guide.md#device-bound-sessions)
+- **Import from Auth0, Clerk, or Supabase.** One command brings your users across in one transaction. Their bcrypt passwords keep working and move to Argon2id at the next sign-in. [Docs](docs/export.md)
 
 ### Added
 

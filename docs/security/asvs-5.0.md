@@ -320,6 +320,8 @@ The changes in 0.5.0 (7 December 2026) change no row. The `/v1/check` fix binds 
 
 The changes in 0.5.1 (8 December 2026) change no row. The release widens the TypeScript SDK's peer dependency range for Hono to include Hono 5, which doesn't change how a credential is checked or a session is kept.
 
+The changes in 0.5.2 (1 January 2027) change no row. They fix cases where the code fell short of a status already recorded here: undoing a recovery, elevating a session, the admin prefix, and the rate limit on device codes.
+
 MCP authorization (28 November 2026, [design](../design/mcp.md)) added evidence to 7.2.1 and both 7.6.2 rows, a pathway, and a row of the cryptographic inventory, and changed no status. Fetching client ID metadata documents is SSRF-prone; the fetcher's address allowlist and limits are invariant 160 in `docs/ARCHITECTURE.md`.
 
 The v0.1.0 reassessment changed these statuses:
