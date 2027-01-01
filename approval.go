@@ -32,7 +32,9 @@ type Action struct {
 }
 
 // Digest returns the SHA-256 of the action's canonical JSON: its fields
-// in a fixed order and its Params sorted by key.
+// in a fixed order and its Params sorted by key. It identifies the action
+// only when every string is UTF-8, which [Service.RequestApproval] and
+// [Service.RedeemApproval] check.
 func (a Action) Digest() [32]byte {
 	b, err := json.Marshal(a)
 	if err != nil {
@@ -50,8 +52,22 @@ func (a Action) validate() error {
 		return fmt.Errorf("%w: an action needs a Summary of 1 to 512 bytes of UTF-8", ErrInvalidInput)
 	case len(a.Params) > 32:
 		return fmt.Errorf("%w: an action has at most 32 params", ErrInvalidInput)
+	case !a.validUTF8():
+		return fmt.Errorf("%w: an action's Kind, Resource, and Params must be UTF-8; encode raw bytes first, for example with url.PathEscape", ErrInvalidInput)
 	}
 	return nil
+}
+
+// validUTF8 reports whether every string in a is UTF-8. JSON replaces
+// each invalid byte with U+FFFD, so without this check two actions that
+// differ only in such bytes have the same [Action.Digest].
+func (a Action) validUTF8() bool {
+	for k, v := range a.Params {
+		if !utf8.ValidString(k) || !utf8.ValidString(v) {
+			return false
+		}
+	}
+	return utf8.ValidString(a.Kind) && utf8.ValidString(a.Resource) && utf8.ValidString(a.Summary)
 }
 
 // ApprovalState says where an approval is.
@@ -597,11 +613,17 @@ func (s *Service) RedeemApproval(ctx context.Context, agent Principal, id string
 	if err != nil {
 		return err
 	}
-	if a.Agent != agent.Agent || a.User != agent.User || a.Digest != act.Digest() || a.Need.Action != need.Action {
+	if !a.covers(agent, act, need) {
 		s.RecordAccessDenied(ctx, agent, "approval.redeem", ReasonApprovalMismatch)
 		return ErrApprovalInvalid
 	}
 	return s.recordApproval(ctx, EventApprovalRedeemed, &a, "")
+}
+
+// covers reports whether a was asked for by agent, for act, under a need
+// with the same action as need.
+func (a *Approval) covers(agent Principal, act Action, need Need) bool {
+	return act.validUTF8() && a.Agent == agent.Agent && a.User == agent.User && a.Digest == act.Digest() && a.Need.Action == need.Action
 }
 
 // unredeemable says why approval id isn't approved: it's pending, it was
@@ -634,7 +656,7 @@ func (s *Service) ownsApproval(ctx context.Context, fs FactorStore, agent Princi
 	if err != nil {
 		return false, err
 	}
-	return a.Agent == agent.Agent && a.User == agent.User && a.Digest == act.Digest() && a.Need.Action == need.Action, nil
+	return a.covers(agent, act, need), nil
 }
 
 // AgentPart returns the parts of n an agent must meet itself before it can

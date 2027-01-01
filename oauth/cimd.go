@@ -406,7 +406,9 @@ func (p *Provider) documentClient(ctx context.Context, id string) (*client, erro
 	cc.inflight[id] = call
 	cc.mu.Unlock()
 
-	call.c, call.err = p.fetchDocument(ctx, id, now)
+	// Other requests wait for this fetch, so it doesn't end when the
+	// client that started it hangs up. safefetch bounds its time.
+	call.c, call.err = p.fetchDocument(context.WithoutCancel(ctx), id, now)
 	cc.mu.Lock()
 	delete(cc.inflight, id)
 	cc.mu.Unlock()

@@ -472,8 +472,11 @@ func (v *jwtVerifier) refetch(ctx context.Context) ([]jose.JSONWebKey, error) {
 }
 
 // load fetches the keys, discovering where they are first if needed. The
-// caller holds v.fetching.
+// caller holds v.fetching. Every request shares the result, and a failed
+// fetch isn't retried within MinRefetch, so the fetch doesn't end when the
+// client that started it hangs up. safefetch bounds its time.
 func (v *jwtVerifier) load(ctx context.Context) ([]jose.JSONWebKey, error) {
+	ctx = context.WithoutCancel(ctx)
 	v.mu.Lock()
 	v.attempted = v.now()
 	jwksURL := v.jwksURL

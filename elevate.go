@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -54,8 +55,8 @@ func elevationKey(s SessionID, p Purpose) [32]byte {
 // confirming once to edit one repository's production secrets doesn't
 // also allow deleting the organization from a tab left open. It returns
 // when the elevation was proved; [Service.Elevation] reports it later.
-// Like [Service.StepUp], it refuses password proofs on an account with a
-// passkey or a confirmed TOTP factor.
+// Like [Service.StepUp], it refuses any [MethodFederated] proof, and
+// password proofs on an account with a passkey or a confirmed TOTP factor.
 func (s *Service) Elevate(ctx context.Context, p Principal, purpose Purpose, proofs ...Proof) (time.Time, error) {
 	if p.IsAgent() || p.Kind != SessionHuman || p.Session == "" {
 		return time.Time{}, fmt.Errorf("%w: only a human session can be elevated", ErrInvalidInput)
@@ -71,12 +72,14 @@ func (s *Service) Elevate(ctx context.Context, p Principal, purpose Purpose, pro
 	if err := s.liveHumanSession(ctx, p, now); err != nil {
 		return time.Time{}, err
 	}
+	// Refuse any federated proof, not only federated proofs alone: beside a
+	// password it would hide that the password is the strongest proof.
+	if slices.ContainsFunc(proofs, func(pr Proof) bool { return pr.Method == MethodFederated }) {
+		return time.Time{}, fmt.Errorf("%w: a federated sign-in can't elevate a session", ErrInvalidInput)
+	}
 	methods, at, err := checkProofs(p.User, proofs, now)
 	if err != nil {
 		return time.Time{}, err
-	}
-	if onlyFederated(methods) {
-		return time.Time{}, fmt.Errorf("%w: a federated sign-in can't elevate a session", ErrInvalidInput)
 	}
 	if rerr := s.refusePasswordProofs(ctx, p, actionElevate, proofs); rerr != nil {
 		return time.Time{}, rerr

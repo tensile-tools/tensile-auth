@@ -115,9 +115,10 @@ func (s *server) VerifyClient(ctx context.Context, r *op.Request[op.ClientCreden
 	}
 	// Devices poll every few seconds for minutes, and a public client has
 	// no secret to guess: the device code authenticates its polls, so
-	// they aren't rate-limited. Every other request is.
+	// they aren't rate-limited. Every other request is, including one that
+	// sends the device grant type to another endpoint.
 	c := p.clients[r.Data.ClientID]
-	poll := r.Form.Get("grant_type") == string(GrantDeviceCode) && c != nil && c.public()
+	poll := r.URL.Path == PathToken && r.Form.Get("grant_type") == string(GrantDeviceCode) && c != nil && c.public()
 	if !poll {
 		if err := p.allow(ctx, action, ""); err != nil {
 			return nil, err
