@@ -21,6 +21,10 @@ Fixes from an internal audit. Each one has a test that fails without it.
 - **A client that hangs up can't fail another client's sign-in.** A shared fetch of a client ID metadata document ended with the request that started it, and every request waiting for it got a 503.
 - **Device code requests can't skip the rate limit.** Adding the device `grant_type` to a request for a device code, or to a revocation, from a public client skipped the limiter. Only polling the token endpoint is exempt.
 
+### Fixed
+
+- **`examples/ghserver` signs in gh 2.108.** That version reads `GET /api/v3/meta` before it signs in, and stopped with a 404.
+
 ## 0.5.1 - 2026-12-08
 
 The TypeScript SDK installs next to Hono 5. The Go module and the server are the same as 0.5.0.
